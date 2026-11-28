@@ -18,7 +18,7 @@ function Card({ p }) {
               src={p.image}
               alt=""
               width={600}
-              height={750}
+              height={900}
               sizes="(max-width: 760px) 50vw, 25vw"
             />
           ) : (

@@ -664,7 +664,7 @@ details.panel > form {
 }
 .product-photo {
   position: relative;
-  aspect-ratio: 4 / 5;
+  aspect-ratio: 2 / 3;
   display: grid;
   place-items: center;
   overflow: hidden;
@@ -677,7 +677,7 @@ details.panel > form {
   text-align: center;
   padding: 0 12px;
 }
-/* La foto siempre llena el recuadro 4:5 y se recorta al centro. */
+/* La foto siempre llena el recuadro 2:3 y se recorta al centro. */
 .product-photo img {
   position: absolute;
   inset: 0;
@@ -839,7 +839,7 @@ details.panel > form {
 }
 .cart-thumb {
   position: relative;
-  aspect-ratio: 4 / 5;
+  aspect-ratio: 2 / 3;
   display: grid;
   place-items: center;
   background: var(--surface-2);

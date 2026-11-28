@@ -43,7 +43,7 @@ export default async function Page({ params }) {
               alt={p.name}
               sizes="(max-width: 760px) 100vw, 50vw"
               width={900}
-              height={1125}
+              height={1350}
               priority
             />
           ) : (

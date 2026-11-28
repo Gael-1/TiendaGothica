@@ -79,7 +79,7 @@ export default function Page() {
                 <li className="cart-row" key={i.id + i.size}>
                   <Link className="cart-thumb" href={`/productos/${i.id}`}>
                     {i.image ? (
-                      <Image src={i.image} alt="" width={96} height={120} />
+                      <Image src={i.image} alt="" width={96} height={144} />
                     ) : (
                       <span aria-hidden="true">✦</span>
                     )}
