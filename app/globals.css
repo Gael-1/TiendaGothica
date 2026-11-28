@@ -677,14 +677,20 @@ details.panel > form {
   text-align: center;
   padding: 0 12px;
 }
+/* La foto siempre llena el recuadro 4:5 y se recorta al centro. */
 .product-photo img {
+  position: absolute;
+  inset: 0;
   width: 100%;
   height: 100%;
+  max-width: none;
   object-fit: cover;
+  object-position: center;
   transition: transform 0.4s ease;
 }
 .badge {
   position: absolute;
+  z-index: 1;
   top: 12px;
   left: 12px;
   padding: 4px 10px;
@@ -832,6 +838,7 @@ details.panel > form {
   border-bottom: 1px solid var(--line);
 }
 .cart-thumb {
+  position: relative;
   aspect-ratio: 4 / 5;
   display: grid;
   place-items: center;
@@ -842,8 +849,11 @@ details.panel > form {
   text-decoration: none;
 }
 .cart-thumb img {
+  position: absolute;
+  inset: 0;
   width: 100%;
   height: 100%;
+  max-width: none;
   object-fit: cover;
 }
 .cart-info h2 {
