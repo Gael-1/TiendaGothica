@@ -5,6 +5,7 @@ import db, { product } from "../../../lib/db";
 import { money } from "../../../lib/client";
 import { categories } from "../../../lib/catalog";
 import ProductSelection from "../../../components/ProductSelection";
+import { whatsappText } from "../../../lib/store";
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 export async function generateMetadata({ params }) {
@@ -29,13 +30,18 @@ export default async function Page({ params }) {
   const p = product(row);
   return (
     <section className="shell section">
-      <Link href="/productos">← Volver al catálogo</Link>
+      <nav aria-label="Ruta" className="breadcrumb">
+        <Link href="/productos">Catálogo</Link>{" "}
+        <span aria-hidden="true">/</span>{" "}
+        <span aria-current="page">{p.name}</span>
+      </nav>
       <div className="product-detail">
         <div className="product-photo">
           {p.image ? (
             <Image
               src={p.image}
               alt={p.name}
+              sizes="(max-width: 760px) 100vw, 50vw"
               width={900}
               height={1125}
               priority
@@ -45,15 +51,17 @@ export default async function Page({ params }) {
           )}
         </div>
         <div>
-          <p className="eyebrow">OUTCAST / {categories[p.category]}</p>
+          <p className="eyebrow">{categories[p.category]}</p>
           <h1>{p.name}</h1>
-          <p className="detail-price">{money(p.price)} MXN</p>
+          <p className="detail-price">
+            {money(p.price)} <small>MXN</small>
+          </p>
           <p className="product-description">
             {p.description ||
               "Consulta los detalles de esta prenda por WhatsApp."}
           </p>
           <ProductSelection product={p} />
-          <div className="panel purchase-info">
+          <div className="purchase-info">
             <h2>Antes de pedir</h2>
             <p>
               El subtotal no incluye envío. Confirmamos disponibilidad, pago y
@@ -64,21 +72,22 @@ export default async function Page({ params }) {
               largo antes de elegir tu talla.
             </p>
             <a
-              href={
-                "https://wa.me/528123408200?text=" +
-                encodeURIComponent(
-                  "Hola, tengo una duda sobre " +
-                    p.name +
-                    " (" +
-                    p.id +
-                    "). ¿Me puedes compartir sus medidas y detalles?",
-                )
-              }
+              href={whatsappText(
+                "Hola, tengo una duda sobre " +
+                  p.name +
+                  " (" +
+                  p.id +
+                  "). ¿Me puedes compartir sus medidas y detalles?",
+              )}
               target="_blank"
               rel="noopener noreferrer"
             >
               Consultar esta prenda ↗
             </a>
+            <p className="small">
+              <Link href="/politicas/envios">Envíos</Link> ·{" "}
+              <Link href="/politicas/cambios">Cambios y devoluciones</Link>
+            </p>
           </div>
         </div>
       </div>

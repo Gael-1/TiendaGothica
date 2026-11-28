@@ -3,6 +3,152 @@ import { useEffect, useState, useCallback } from "react";
 import Link from "next/link";
 import ImagePicker from "./ImagePicker";
 import { request, money, statuses } from "../lib/client";
+
+const actionLabels = {
+  confirmed: "Confirmar pedido",
+  shipped: "Marcar enviado",
+  completed: "Marcar completado",
+  cancelled: "Cancelar pedido",
+};
+function ChangePassword() {
+  const [busy, setBusy] = useState(false),
+    [msg, setMsg] = useState(""),
+    [error, setError] = useState("");
+  async function submit(e) {
+    e.preventDefault();
+    const form = e.currentTarget;
+    const f = new FormData(form);
+    setError("");
+    setMsg("");
+    if (f.get("password") !== f.get("confirm"))
+      return setError("Las contraseñas nuevas no coinciden.");
+    setBusy(true);
+    try {
+      await request({
+        action: "changePassword",
+        current: f.get("current"),
+        password: f.get("password"),
+      });
+      form.reset();
+      setMsg("Contraseña actualizada. Cerramos tus otras sesiones.");
+    } catch (e) {
+      setError(e.message);
+    } finally {
+      setBusy(false);
+    }
+  }
+  return (
+    <details className="panel">
+      <summary>Cambiar contraseña</summary>
+      <form onSubmit={submit}>
+        <label>
+          Contraseña actual
+          <input
+            name="current"
+            type="password"
+            autoComplete="current-password"
+            required
+            maxLength="200"
+          />
+        </label>
+        <label>
+          Nueva contraseña (mínimo 10 caracteres)
+          <input
+            name="password"
+            type="password"
+            autoComplete="new-password"
+            minLength="10"
+            maxLength="200"
+            required
+          />
+        </label>
+        <label>
+          Repite la nueva contraseña
+          <input
+            name="confirm"
+            type="password"
+            autoComplete="new-password"
+            minLength="10"
+            maxLength="200"
+            required
+          />
+        </label>
+        {error && (
+          <p className="notice" role="alert">
+            {error}
+          </p>
+        )}
+        {msg && (
+          <p className="success" role="status">
+            {msg}
+          </p>
+        )}
+        <button className="button" disabled={busy}>
+          {busy ? "Guardando…" : "Guardar contraseña"}
+        </button>
+      </form>
+    </details>
+  );
+}
+
+function ResetCode() {
+  const [busy, setBusy] = useState(false),
+    [result, setResult] = useState(null),
+    [error, setError] = useState("");
+  async function submit(e) {
+    e.preventDefault();
+    const f = new FormData(e.currentTarget);
+    setBusy(true);
+    setError("");
+    setResult(null);
+    try {
+      setResult(
+        await request({ action: "createReset", email: f.get("email") }),
+      );
+    } catch (e) {
+      setError(e.message);
+    } finally {
+      setBusy(false);
+    }
+  }
+  return (
+    <details className="panel">
+      <summary>Código de recuperación para un cliente</summary>
+      <form onSubmit={submit}>
+        <p className="muted small">
+          Úsalo cuando un cliente olvide su contraseña. Verifica primero que te
+          escribe desde el teléfono de sus pedidos. El código vale 30 minutos y
+          reemplaza al anterior.
+        </p>
+        <label>
+          Correo de la cuenta
+          <input name="email" type="email" required maxLength="200" />
+        </label>
+        {error && (
+          <p className="notice" role="alert">
+            {error}
+          </p>
+        )}
+        <button className="button" disabled={busy}>
+          Generar código
+        </button>
+        {result && (
+          <div className="success" role="status">
+            <p>
+              Código para {result.name}:{" "}
+              <strong className="code">{result.code}</strong>
+            </p>
+            <p className="muted small">
+              Envíaselo por WhatsApp junto con el enlace /recuperar. No se
+              volverá a mostrar.
+            </p>
+          </div>
+        )}
+      </form>
+    </details>
+  );
+}
+
 export default function Account({ admin = false }) {
   const [me, setMe] = useState(null),
     [orders, setOrders] = useState([]),
@@ -100,7 +246,7 @@ export default function Account({ admin = false }) {
   const allowed = admin ? me?.role === "admin" : me?.role === "customer";
   return (
     <section className="shell section">
-      <p className="eyebrow">{admin ? "ADMINISTRACIÓN" : "ÁREA DE CLIENTE"}</p>
+      <p className="eyebrow">{admin ? "Administración" : "Área de cliente"}</p>
       <h1>{admin ? "Tu tienda, en orden." : "Mi cuenta"}</h1>
       {error && (
         <p className="notice" role="alert">
@@ -128,11 +274,21 @@ export default function Account({ admin = false }) {
         </div>
       ) : (
         <>
-          <div className="actions">
-            <p>{me.name || "Administrador"}</p>
-            <button disabled={busy} onClick={() => act({ action: "logout" })}>
+          <div className="account-bar">
+            <p>
+              {me.name || "Administrador"}
+              {me.email && <span className="muted"> · {me.email}</span>}
+            </p>
+            <button
+              className="text-button"
+              disabled={busy}
+              onClick={() => act({ action: "logout" })}
+            >
               Cerrar sesión
             </button>
+          </div>
+          <div className="account-tools">
+            {admin ? <ResetCode /> : <ChangePassword />}
           </div>
           {admin && (
             <div className="admin-grid">
@@ -207,10 +363,14 @@ export default function Account({ admin = false }) {
                   Visible en catálogo
                 </label>
                 <button className="button" disabled={busy}>
-                  Guardar prenda
+                  {busy ? "Guardando…" : "Guardar prenda"}
                 </button>
                 {editing && (
-                  <button type="button" onClick={() => setEditing(null)}>
+                  <button
+                    type="button"
+                    className="text-button"
+                    onClick={() => setEditing(null)}
+                  >
                     Cancelar edición
                   </button>
                 )}
@@ -232,7 +392,15 @@ export default function Account({ admin = false }) {
                         .map(([s, n]) => `${s}: ${n}`)
                         .join(" / ")}
                     </p>
-                    <button onClick={() => setEditing(p)}>Editar</button>
+                    <button
+                      className="text-button"
+                      onClick={() => {
+                        setEditing(p);
+                        window.scrollTo({ top: 0, behavior: "smooth" });
+                      }}
+                    >
+                      Editar<span className="sr-only"> {p.name}</span>
+                    </button>
                   </div>
                 ))}
               </div>
@@ -240,13 +408,18 @@ export default function Account({ admin = false }) {
           )}
           <h2 className="section-title">Pedidos ({orders.length})</h2>
           {!orders.length ? (
-            <p className="muted">Todavía no hay pedidos.</p>
+            <p className="muted">
+              Todavía no hay pedidos.{" "}
+              {!admin && <Link href="/productos">Explorar catálogo ↗</Link>}
+            </p>
           ) : (
             orders.map((o) => (
               <article className="panel order" key={o.id}>
                 <div className="section-heading">
                   <h3>#{o.id.slice(0, 8)}</h3>
-                  <strong>{statuses[o.status]}</strong>
+                  <span className={"status status-" + o.status}>
+                    {statuses[o.status]}
+                  </span>
                 </div>
                 <p>
                   {new Date(o.created).toLocaleString("es-MX")} ·{" "}
@@ -266,7 +439,7 @@ export default function Account({ admin = false }) {
                   ))}
                 </ul>
                 {admin && (
-                  <div className="actions">
+                  <div className="actions order-actions">
                     {(
                       {
                         pending: ["confirmed", "cancelled"],
@@ -278,12 +451,21 @@ export default function Account({ admin = false }) {
                     ).map((status) => (
                       <button
                         key={status}
+                        className={
+                          status === "cancelled"
+                            ? "text-button danger"
+                            : "button small"
+                        }
                         disabled={busy}
                         onClick={() =>
+                          (status !== "cancelled" ||
+                            window.confirm(
+                              `¿Cancelar el pedido #${o.id.slice(0, 8)}? No se puede deshacer.`,
+                            )) &&
                           act({ action: "status", id: o.id, status })
                         }
                       >
-                        {statuses[status]}
+                        {actionLabels[status]}
                       </button>
                     ))}
                   </div>

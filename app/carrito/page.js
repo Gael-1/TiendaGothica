@@ -1,8 +1,12 @@
 "use client";
 import { useState, useEffect } from "react";
 import Link from "next/link";
+import Image from "next/image";
 import { useCart } from "../../context/CartContext";
 import { request, money } from "../../lib/client";
+import { WHATSAPP_LABEL } from "../../lib/store";
+import { Stepper } from "../../components/ProductSelection";
+
 export default function Page() {
   const { cart, ready, removeFromCart, updateQuantity, totalPrice, clearCart } =
     useCart();
@@ -10,6 +14,8 @@ export default function Page() {
   const [busy, setBusy] = useState(false);
   const [order, setOrder] = useState(null);
   const [me, setMe] = useState(null);
+  const [confirmClear, setConfirmClear] = useState(false);
+
   useEffect(() => {
     fetch("/api/shop?kind=me")
       .then((r) => {
@@ -19,6 +25,7 @@ export default function Page() {
       .then(setMe)
       .catch(() => setMe({ role: "guest" }));
   }, []);
+
   async function checkout(e) {
     e.preventDefault();
     setBusy(true);
@@ -40,14 +47,22 @@ export default function Page() {
       setBusy(false);
     }
   }
+
   if (!ready)
-    return <section className="shell section">Cargando bolsa…</section>;
+    return (
+      <section className="shell section" aria-busy="true">
+        <p className="muted">Cargando bolsa…</p>
+      </section>
+    );
+
+  const count = cart.reduce((s, i) => s + i.quantity, 0);
+
   return (
     <section className="shell section">
-      <p className="eyebrow">TU SELECCIÓN</p>
+      <p className="eyebrow">Tu selección</p>
       <h1>La bolsa</h1>
       {!cart.length ? (
-        <div className="panel">
+        <div className="empty">
           <p>Tu bolsa está vacía.</p>
           <Link className="button" href="/productos">
             Explorar catálogo
@@ -56,121 +71,164 @@ export default function Page() {
       ) : (
         <div className="checkout-grid">
           <div>
-            {cart.map((i) => (
-              <article className="cart-row panel" key={i.id + i.size}>
-                <div>
-                  <h2>{i.name}</h2>
-                  <p>
-                    Talla {i.size} · {money(i.price)} MXN c/u
-                  </p>
-                </div>
-                <div>
-                  <label>
-                    Cantidad
-                    <input
-                      type="number"
-                      min="1"
-                      max="99"
-                      value={i.quantity}
-                      onChange={(e) => {
-                        updateQuantity(i.id, i.size, Number(e.target.value));
-                        setOrder(null);
-                      }}
-                    />
-                  </label>
-                  <button
-                    onClick={() => {
-                      removeFromCart(i.id, i.size);
-                      setOrder(null);
-                    }}
-                  >
-                    Eliminar
-                  </button>
-                </div>
-              </article>
-            ))}
-            <button
-              onClick={() => {
-                clearCart();
-                setOrder(null);
-              }}
+            <ul
+              className="cart-list"
+              aria-label={`${count} prendas en la bolsa`}
             >
-              Vaciar bolsa
-            </button>
+              {cart.map((i) => (
+                <li className="cart-row" key={i.id + i.size}>
+                  <Link className="cart-thumb" href={`/productos/${i.id}`}>
+                    {i.image ? (
+                      <Image src={i.image} alt="" width={96} height={120} />
+                    ) : (
+                      <span aria-hidden="true">✦</span>
+                    )}
+                  </Link>
+                  <div className="cart-info">
+                    <h2>
+                      <Link href={`/productos/${i.id}`}>{i.name}</Link>
+                    </h2>
+                    <p className="muted small">
+                      Talla {i.size} · {money(i.price)} c/u
+                    </p>
+                    <div className="cart-controls">
+                      <Stepper
+                        label={`Cantidad de ${i.name} talla ${i.size}`}
+                        value={i.quantity}
+                        onChange={(n) => {
+                          updateQuantity(i.id, i.size, n);
+                          setOrder(null);
+                        }}
+                      />
+                      <button
+                        className="text-button"
+                        onClick={() => {
+                          removeFromCart(i.id, i.size);
+                          setOrder(null);
+                        }}
+                      >
+                        Quitar<span className="sr-only"> {i.name}</span>
+                      </button>
+                    </div>
+                  </div>
+                  <p className="cart-line-total">
+                    {money(i.price * i.quantity)}
+                  </p>
+                </li>
+              ))}
+            </ul>
+            {confirmClear ? (
+              <p className="inline-confirm">
+                ¿Vaciar toda la bolsa?{" "}
+                <button
+                  className="text-button danger"
+                  onClick={() => {
+                    clearCart();
+                    setOrder(null);
+                    setConfirmClear(false);
+                  }}
+                >
+                  Sí, vaciar
+                </button>{" "}
+                <button
+                  className="text-button"
+                  onClick={() => setConfirmClear(false)}
+                >
+                  Cancelar
+                </button>
+              </p>
+            ) : (
+              <button
+                className="text-button"
+                onClick={() => setConfirmClear(true)}
+              >
+                Vaciar bolsa
+              </button>
+            )}
           </div>
           <form
-            className="panel"
+            className="panel checkout"
             onSubmit={checkout}
             onChange={() => setOrder(null)}
           >
-            <h2>Resumen del pedido</h2>
-            {me?.role === "guest" && (
-              <div className="checkout-login">
-                <p>
-                  ¿Ya tienes cuenta? Inicia sesión para guardar este pedido en
-                  tu historial.
-                </p>
-                <Link href="/login?next=/carrito">
-                  Iniciar sesión o crear cuenta ↗
-                </Link>
-                <p className="muted">
-                  También puedes completar el formulario como invitado.
-                </p>
+            <h2>Resumen</h2>
+            <dl className="summary">
+              <div>
+                <dt>Subtotal ({count})</dt>
+                <dd>{money(totalPrice)}</dd>
               </div>
-            )}
-            {me?.role === "customer" && (
-              <p className="muted">
-                Sesión iniciada: {me.name}. Este pedido aparecerá en tu cuenta.
+              <div>
+                <dt>Envío</dt>
+                <dd>Por cotizar</dd>
+              </div>
+            </dl>
+            {me?.role === "guest" && (
+              <p className="muted small">
+                <Link href="/login?next=/carrito">Inicia sesión</Link> para
+                guardar este pedido en tu historial, o continúa como invitado.
               </p>
             )}
-            <p>
-              Subtotal: <strong>{money(totalPrice)} MXN</strong>
-            </p>
-            <p className="muted">
-              El servidor verifica precios y existencias. Envío por cotizar. El
-              pedido queda pendiente hasta que lo confirmemos contigo.
-            </p>
+            {me?.role === "customer" && (
+              <p className="muted small">
+                Sesión iniciada como {me.name}. El pedido aparecerá en tu
+                cuenta.
+              </p>
+            )}
             <label>
               Nombre
               <input name="name" required maxLength="100" autoComplete="name" />
             </label>
             <label>
-              Teléfono
+              Teléfono (10 dígitos)
               <input
                 name="phone"
                 type="tel"
+                inputMode="tel"
                 required
-                pattern="[+0-9 ()-]{10,25}"
+                pattern="[+0-9 \(\)\-]{10,25}"
+                title="Escribe al menos 10 dígitos"
                 autoComplete="tel"
               />
             </label>
             <label>
               Entrega
               <select name="delivery">
-                <option value="pickup">Recoger (coordinar punto)</option>
-                <option value="shipping">Envío (cotizar)</option>
+                <option value="pickup">Recoger (coordinamos punto)</option>
+                <option value="shipping">
+                  Envío a domicilio (por cotizar)
+                </option>
               </select>
             </label>
-            <button className="button" disabled={busy}>
-              {busy ? "Verificando…" : "Preparar pedido por WhatsApp"}
+            <button className="button full" disabled={busy}>
+              {busy ? "Verificando…" : "Preparar pedido"}
             </button>
-            {error && <p role="alert">{error}</p>}
+            <p className="muted small">
+              Verificamos precios y existencias. Tu pedido queda pendiente hasta
+              confirmarlo contigo por WhatsApp. Nunca te pediremos datos de
+              tarjeta en este sitio. Consulta el{" "}
+              <Link href="/privacidad">aviso de privacidad</Link>.
+            </p>
+            {error && (
+              <p className="notice" role="alert">
+                {error}
+              </p>
+            )}
             {order && (
-              <div role="status">
+              <div className="success" role="status">
                 <p>
-                  Solicitud #{order.id.slice(0, 8)} preparada. Abre WhatsApp y
-                  envía el mensaje para confirmar.
+                  Folio <strong>#{order.id.slice(0, 8)}</strong> listo. Último
+                  paso: abre WhatsApp y envía el mensaje.
                 </p>
                 <a
-                  className="button whatsapp"
+                  className="button full"
                   href={order.url}
                   target="_blank"
                   rel="noopener noreferrer"
                 >
                   Abrir WhatsApp y enviar ↗
                 </a>
-                <p className="muted">
-                  Si no se abre, contacta al +52 81 2340 8200 e indica tu folio.
+                <p className="muted small">
+                  Si no se abre, escríbenos al {WHATSAPP_LABEL} con tu folio.
                 </p>
               </div>
             )}

@@ -1,38 +1,76 @@
+import "@fontsource/cormorant-garamond/500.css";
+import "@fontsource/cormorant-garamond/600.css";
+import "@fontsource/cormorant-garamond/500-italic.css";
+import "@fontsource/inter/400.css";
+import "@fontsource/inter/500.css";
+import "@fontsource/inter/600.css";
 import "./globals.css";
 import Link from "next/link";
 import { CartProvider } from "../context/CartContext";
 import Navbar from "../components/Navbar";
+import { WHATSAPP_URL, WHATSAPP_LABEL } from "../lib/store";
+
 export const metadata = {
   title: "Outcast | Streetwear",
   description:
-    "Ropa streetwear. Explora la colección y confirma tu pedido por WhatsApp.",
+    "Ropa streetwear gótica y anime. Explora la colección y confirma tu pedido por WhatsApp.",
 };
+
+export const viewport = {
+  themeColor: "#0b0a0c",
+  colorScheme: "dark",
+};
+
 export default function Layout({ children }) {
   return (
     <html lang="es">
       <body>
+        <a className="skip-link" href="#contenido">
+          Saltar al contenido
+        </a>
         <CartProvider>
           <Navbar />
-          <main>{children}</main>
-          <footer className="shell footer">
-            <div>
-              <strong>OUTCAST</strong>
-              <p>Gothic · Anime · Streetwear</p>
+          <main id="contenido" tabIndex={-1}>
+            {children}
+          </main>
+          <footer className="footer">
+            <div className="shell footer-grid">
+              <div>
+                <p className="footer-brand">Outcast</p>
+                <p className="muted">Gothic · Anime · Streetwear</p>
+              </div>
+              <nav aria-label="Tienda">
+                <p className="footer-title">Tienda</p>
+                <Link href="/productos">Catálogo</Link>
+                <Link href="/oversize">Oversize</Link>
+                <Link href="/carrito">Bolsa</Link>
+                <Link href="/cuenta">Mi cuenta</Link>
+              </nav>
+              <nav aria-label="Ayuda">
+                <p className="footer-title">Ayuda</p>
+                <Link href="/nosotros">Cómo comprar</Link>
+                <Link href="/politicas/envios">Envíos y entregas</Link>
+                <Link href="/politicas/cambios">Cambios y devoluciones</Link>
+                <Link href="/privacidad">Aviso de privacidad</Link>
+              </nav>
+              <div>
+                <p className="footer-title">Contacto</p>
+                <a
+                  href={WHATSAPP_URL}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  WhatsApp {WHATSAPP_LABEL} ↗
+                </a>
+                <p className="muted small">
+                  Pedidos sujetos a confirmación. Envío por cotizar.
+                </p>
+              </div>
             </div>
-            <div>
-              <a
-                href="https://wa.me/528123408200"
-                target="_blank"
-                rel="noopener noreferrer"
-              >
-                WhatsApp ↗
-              </a>
-              <Link href="/cuenta">Mi cuenta</Link>
-              <Link href="/admin">Administración</Link>
+            <div className="shell footer-bottom">
+              <span>© {new Date().getFullYear()} Outcast</span>
+              <Link href="/login?role=admin">Administración</Link>
             </div>
-            <p className="muted">
-              Pedidos sujetos a confirmación. Envío por cotizar.
-            </p>
           </footer>
         </CartProvider>
       </body>

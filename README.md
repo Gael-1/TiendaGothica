@@ -36,7 +36,7 @@ npm test
 
 Usa HTTPS, Node.js 24 y **un servidor con disco persistente**. Configura DATABASE_PATH, respalda el archivo SQLite usando un mecanismo de backup consistente y protege sus permisos. Ejecuta `npm run build` y `npm start`. No desplegar esta versión con base SQLite local en funciones efímeras de Vercel/Netlify ni múltiples instancias independientes. Para ese entorno se debe migrar a PostgreSQL u otra base compartida.
 
-Sesiones HttpOnly de 24 horas, contraseñas cliente con scrypt, permisos verificados en servidor, control de origen y límites de intentos de acceso. Reiniciar contraseña, verificación de correo, recuperación de cuenta y protección avanzada contra abuso quedan pendientes antes de un lanzamiento amplio. No hay carga de fotos desde el panel: las fotos se añaden al repositorio en public.
+Sesiones HttpOnly de 24 horas, contraseñas cliente con scrypt, permisos verificados en servidor, control de origen y límites de intentos de acceso. Cambio y recuperación de contraseña disponibles (ver abajo). Verificación de correo y protección avanzada contra abuso quedan pendientes antes de un lanzamiento amplio.
 
 Antes de lanzar: definir nombre definitivo (Outcast proviene del código original), fotografías y productos, puntos de entrega, costos/zonas de envío, políticas de cambios y aviso de privacidad con los datos del negocio. El texto de la marca es provisional.
 
@@ -50,7 +50,7 @@ El pago con tarjeta se deja pendiente. Debe integrarse con un checkout de provee
 - La selección avisa al alcanzar existencias en la bolsa. El servidor sigue validando stock al preparar/confirmar el pedido.
 - Recursos: se reutilizan Next.js, React, Tailwind y SQLite. Sin dependencias nuevas. No se inventaron medidas ni fotografías.
 
-Pendientes para la próxima etapa: carga de fotos desde administración, recuperación/verificación de cuenta, datos y políticas reales del negocio, alojamiento persistente, proveedor de pago con tarjeta y revisión visual en navegador.
+Pendientes de esa etapa: ver la sección «Diseño gótico, cuentas y seguridad».
 
 ## Acceso unificado
 
@@ -59,3 +59,39 @@ Pendientes para la próxima etapa: carga de fotos desde administración, recuper
 ## Fotografías desde administración
 
 El panel abre el selector de archivos del equipo y muestra una vista previa. Al guardar, `/api/images` valida sesión de administrador y formatos JPG/PNG/WebP de hasta 5 MB; Sharp decodifica y convierte a WebP, elimina metadatos y limita dimensiones a 1600 × 2000. Las imágenes se guardan en la misma base SQLite persistente y se sirven por `/api/images/[id]`. Respaldar SQLite incluye las fotografías. Las fotos anteriores se conservan cuando no se selecciona un archivo nuevo; al reemplazar, el archivo anterior permanece guardado. El logo original `public/Logo.png` vuelve a mostrarse en la navegación.
+
+## Diseño gótico, cuentas y seguridad
+
+**Diseño minimalista.** Paleta negro carbón, hueso y un solo acento carmesí; títulos en Cormorant Garamond y texto en Inter (servidas desde el propio sitio con `@fontsource`, sin llamadas a Google). Catálogo en cuadrícula limpia (4 columnas en escritorio, 2 en móvil) con tallas disponibles y marca de «Agotado»; la selección de talla y cantidad vive en la página de cada prenda.
+
+**Usabilidad.** Enlace «Saltar al contenido», foco visible en teclado, contraste AA, botones de al menos 44 px, enlace activo marcado en la navegación, menú móvil que se cierra con Escape o al cambiar de página, filtros plegables en móvil, migas de pan, selector de cantidad −/+, miniaturas y total por línea en la bolsa, confirmación antes de vaciarla, estados de carga y respeto a `prefers-reduced-motion`. Los pedidos se cancelan con confirmación y las acciones del panel usan verbos claros.
+
+**Cuentas.**
+- `/cuenta` → «Cambiar contraseña»: pide la actual y cierra las demás sesiones.
+- `/recuperar`: el cliente pide un código por WhatsApp. En `/admin` → «Código de recuperación para un cliente» se genera un código de 8 caracteres, de un solo uso y válido 30 minutos (se guarda solo su hash). Al usarlo se cierran todas las sesiones de esa cuenta. No requiere servicio de correo.
+
+**Políticas.** `/politicas/envios`, `/politicas/cambios` y `/privacidad` son plantillas: los datos marcados como **[Completar: …]** se resaltan en rojo y deben llenarse antes de publicar. El aviso de privacidad sigue la estructura de la LFPDPPP (DOF 20-03-2025); conviene que lo revise un especialista.
+
+**Seguridad.** Cabeceras en todas las páginas: Content-Security-Policy (solo recursos propios, `frame-ancestors 'none'`), `X-Frame-Options`, `nosniff`, `Referrer-Policy`, `Permissions-Policy`, `Cross-Origin-Opener-Policy` y HSTS en producción; sin `X-Powered-By`; `noindex` en admin/cuenta/login/bolsa. La comparación de la contraseña de administrador ya no revela su longitud y el inicio de sesión de clientes no delata por tiempo si un correo existe. Límite de 10 intentos por 15 minutos en acceso, cambio y recuperación de contraseña.
+
+## Publicar
+
+Con Docker (recomendado, incluye Node 24):
+
+```bash
+docker build -t outcast .
+docker run -d --name outcast -p 3000:3000 \
+  -e ADMIN_PASSWORD='tu-contraseña-larga' \
+  -v outcast-data:/data outcast
+```
+
+La base (pedidos, cuentas y fotos) vive en el volumen `/data`. Coloca el contenedor detrás de un proxy con HTTPS (Caddy, Nginx o el del proveedor) y usa una sola instancia. Sirve en un VPS o en servicios con disco persistente (Railway, Render o Fly.io con volumen).
+
+Respaldo consistente de SQLite:
+
+```bash
+npm run backup                       # crea backups/shop-AAAA-MM-DDTHH-MM.sqlite
+docker exec outcast npm run backup -- /data/respaldo.sqlite
+```
+
+Antes de lanzar: completar las políticas, definir formas de pago y zonas de envío, y subir las fotos reales desde el panel.

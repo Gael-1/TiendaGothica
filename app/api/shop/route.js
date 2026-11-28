@@ -1,7 +1,14 @@
 import { NextResponse } from "next/server";
 import { cookies } from "next/headers";
-import { randomBytes, randomUUID, timingSafeEqual } from "node:crypto";
+import {
+  createHash,
+  randomBytes,
+  randomInt,
+  randomUUID,
+  timingSafeEqual,
+} from "node:crypto";
 import db, { product, hashPassword, verifyPassword } from "../../../lib/db";
+import { whatsappText } from "../../../lib/store";
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 async function session() {
@@ -11,6 +18,26 @@ async function session() {
         .prepare("SELECT * FROM sessions WHERE token=? AND expires>?")
         .get(token, Date.now())
     : null;
+}
+const DUMMY_HASH = hashPassword(randomBytes(16).toString("hex"));
+const validPassword = (p) =>
+  typeof p === "string" && p.length >= 10 && p.length <= 200;
+const CODE_ALPHABET = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
+const normalizeCode = (c) =>
+  String(c || "")
+    .toUpperCase()
+    .replace(/[^A-Z0-9]/g, "");
+const hashCode = (c) =>
+  createHash("sha256").update(normalizeCode(c)).digest("hex");
+// Limita intentos por clave (10 por 15 minutos). Devuelve true si está bloqueado.
+function limited(key) {
+  const now = Date.now();
+  const a = db.prepare("SELECT * FROM attempts WHERE key=?").get(key);
+  if (a && a.until > now && a.count >= 10) return true;
+  db.prepare(
+    "INSERT INTO attempts VALUES (?,1,?) ON CONFLICT(key) DO UPDATE SET count=CASE WHEN until<? THEN 1 ELSE count+1 END, until=CASE WHEN until<? THEN excluded.until ELSE until END",
+  ).run(key, now + 900000, now, now);
+  return false;
 }
 function reply(data, status = 200) {
   return NextResponse.json(data, {
@@ -83,12 +110,8 @@ export async function POST(req) {
         .toLowerCase();
       const password = String(b.password || "");
       const key = b.action === "adminLogin" ? "admin" : email;
-      const attempt = db.prepare("SELECT * FROM attempts WHERE key=?").get(key);
-      if (attempt && attempt.until > Date.now() && attempt.count >= 10)
+      if (limited(key))
         return reply({ error: "Demasiados intentos. Espera 15 minutos." }, 429);
-      db.prepare(
-        "INSERT INTO attempts VALUES (?,1,?) ON CONFLICT(key) DO UPDATE SET count=CASE WHEN until<? THEN 1 ELSE count+1 END, until=CASE WHEN until<? THEN excluded.until ELSE until END",
-      ).run(key, Date.now() + 900000, Date.now(), Date.now());
       let userId = null,
         role = "customer";
       if (b.action === "adminLogin") {
@@ -101,17 +124,16 @@ export async function POST(req) {
             },
             503,
           );
-        const a = Buffer.from(password),
-          c = Buffer.from(expected);
-        if (a.length !== c.length || !timingSafeEqual(a, c))
+        // Compara resúmenes de igual longitud para no revelar el tamaño.
+        const digest = (v) => createHash("sha256").update(v).digest();
+        if (!timingSafeEqual(digest(password), digest(expected)))
           return reply({ error: "Credenciales incorrectas." }, 401);
         role = "admin";
       } else {
         if (
           !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) ||
           email.length > 200 ||
-          password.length < 10 ||
-          password.length > 200
+          !validPassword(password)
         )
           return reply(
             {
@@ -137,7 +159,9 @@ export async function POST(req) {
           );
         } else {
           const u = db.prepare("SELECT * FROM users WHERE email=?").get(email);
-          if (!u || !verifyPassword(password, u.hash))
+          // Calcula el hash aunque el correo no exista, para no delatarlo por tiempo.
+          const valid = verifyPassword(password, u?.hash || DUMMY_HASH);
+          if (!u || !valid)
             return reply({ error: "Credenciales incorrectas." }, 401);
           userId = u.id;
         }
@@ -160,6 +184,94 @@ export async function POST(req) {
         maxAge: 86400,
       });
       return r;
+    }
+    if (b.action === "changePassword") {
+      if (s?.role !== "customer")
+        return reply({ error: "Inicia sesión." }, 401);
+      if (limited("change:" + s.user_id))
+        return reply({ error: "Demasiados intentos. Espera 15 minutos." }, 429);
+      const u = db.prepare("SELECT * FROM users WHERE id=?").get(s.user_id);
+      if (!u || !verifyPassword(String(b.current || ""), u.hash))
+        return reply({ error: "La contraseña actual no es correcta." }, 401);
+      if (!validPassword(b.password))
+        return reply(
+          { error: "La nueva contraseña debe tener de 10 a 200 caracteres." },
+          400,
+        );
+      db.prepare("UPDATE users SET hash=? WHERE id=?").run(
+        hashPassword(b.password),
+        u.id,
+      );
+      // Cierra las demás sesiones abiertas con la contraseña anterior.
+      db.prepare("DELETE FROM sessions WHERE user_id=? AND token<>?").run(
+        u.id,
+        s.token,
+      );
+      db.prepare("DELETE FROM attempts WHERE key=?").run("change:" + u.id);
+      return reply({ ok: true });
+    }
+    if (b.action === "createReset") {
+      if (s?.role !== "admin")
+        return reply({ error: "Acceso restringido." }, 403);
+      const email = String(b.email || "")
+        .trim()
+        .toLowerCase();
+      const u = db
+        .prepare("SELECT id,name FROM users WHERE email=?")
+        .get(email);
+      if (!u)
+        return reply({ error: "No existe una cuenta con ese correo." }, 404);
+      const code = Array.from(
+        { length: 8 },
+        () => CODE_ALPHABET[randomInt(CODE_ALPHABET.length)],
+      ).join("");
+      db.prepare(
+        "INSERT INTO resets VALUES (?,?,?) ON CONFLICT(user_id) DO UPDATE SET hash=excluded.hash, expires=excluded.expires",
+      ).run(u.id, hashCode(code), Date.now() + 1800000);
+      return reply({
+        code: code.slice(0, 4) + "-" + code.slice(4),
+        name: u.name,
+        minutes: 30,
+      });
+    }
+    if (b.action === "resetPassword") {
+      const email = String(b.email || "")
+        .trim()
+        .toLowerCase();
+      if (limited("reset:" + email))
+        return reply({ error: "Demasiados intentos. Espera 15 minutos." }, 429);
+      const fail = () =>
+        reply(
+          { error: "Correo o código incorrecto, o el código venció." },
+          400,
+        );
+      const u = db.prepare("SELECT id FROM users WHERE email=?").get(email);
+      const r = u
+        ? db
+            .prepare("SELECT * FROM resets WHERE user_id=? AND expires>?")
+            .get(u.id, Date.now())
+        : null;
+      if (!r) return fail();
+      const given = Buffer.from(hashCode(b.code), "hex"),
+        stored = Buffer.from(r.hash, "hex");
+      if (given.length !== stored.length || !timingSafeEqual(given, stored))
+        return fail();
+      if (!validPassword(b.password))
+        return reply(
+          { error: "La nueva contraseña debe tener de 10 a 200 caracteres." },
+          400,
+        );
+      db.prepare("UPDATE users SET hash=? WHERE id=?").run(
+        hashPassword(b.password),
+        u.id,
+      );
+      db.prepare("DELETE FROM resets WHERE user_id=?").run(u.id);
+      db.prepare("DELETE FROM sessions WHERE user_id=?").run(u.id);
+      db.prepare("DELETE FROM attempts WHERE key IN (?,?)").run(
+        "reset:" + email,
+        email,
+      );
+      return reply({ ok: true });
     }
     if (b.action === "saveProduct") {
       if (s?.role !== "admin")
@@ -329,7 +441,7 @@ export async function POST(req) {
       const message = `Hola, quiero confirmar el pedido #${id}.\nNombre: ${b.name.trim()}\nTeléfono: ${b.phone}\nEntrega: ${b.delivery === "pickup" ? "Recoger (coordinar punto)" : "Envío (cotizar)"}\n\n${items.map((i) => `${i.quantity} × ${i.name} / talla ${i.size} / $${i.price.toFixed(2)} MXN c/u`).join("\n")}\n\nSubtotal: $${(total / 100).toFixed(2)} MXN.\nEnvío por cotizar. Confirmar disponibilidad, entrega y forma de pago.`;
       return reply({
         id,
-        url: "https://wa.me/528123408200?text=" + encodeURIComponent(message),
+        url: whatsappText(message),
       });
     }
     return reply({ error: "Acción inválida." }, 400);

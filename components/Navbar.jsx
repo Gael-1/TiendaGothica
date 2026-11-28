@@ -4,11 +4,22 @@ import Image from "next/image";
 import { usePathname } from "next/navigation";
 import { useState, useEffect } from "react";
 import { useCart } from "../context/CartContext";
+
+const links = [
+  ["/productos", "Catálogo"],
+  ["/oversize", "Oversize"],
+  ["/nosotros", "La marca"],
+];
+
 export default function Navbar() {
   const [open, setOpen] = useState(false);
-  const { totalItems } = useCart();
+  const [openedAt, setOpenedAt] = useState("");
+  const { totalItems, ready } = useCart();
   const [role, setRole] = useState("guest");
   const pathname = usePathname();
+  // El menú móvil se cierra solo al cambiar de página.
+  const menuOpen = open && openedAt === pathname;
+
   useEffect(() => {
     let active = true;
     const refresh = () =>
@@ -17,12 +28,8 @@ export default function Navbar() {
           if (!r.ok) throw Error();
           return r.json();
         })
-        .then((me) => {
-          if (active) setRole(me.role);
-        })
-        .catch(() => {
-          if (active) setRole("guest");
-        });
+        .then((me) => active && setRole(me.role))
+        .catch(() => active && setRole("guest"));
     refresh();
     window.addEventListener("outcast-session", refresh);
     return () => {
@@ -30,52 +37,74 @@ export default function Navbar() {
       window.removeEventListener("outcast-session", refresh);
     };
   }, [pathname]);
-  const accountHref =
-    role === "admin" ? "/admin" : role === "customer" ? "/cuenta" : "/login";
-  const accountLabel =
+
+  useEffect(() => {
+    if (!menuOpen) return;
+    const onKey = (e) => e.key === "Escape" && setOpen(false);
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [menuOpen]);
+
+  const account =
     role === "admin"
-      ? "Administración"
+      ? ["/admin", "Administración"]
       : role === "customer"
-        ? "Mi cuenta"
-        : "Iniciar sesión";
+        ? ["/cuenta", "Mi cuenta"]
+        : ["/login", "Entrar"];
+  const all = [...links, account];
+  const current = (href) =>
+    pathname === href || (href !== "/" && pathname.startsWith(href + "/"))
+      ? "page"
+      : undefined;
+
   return (
     <header className="site-header">
-      <nav className="shell nav">
-        <Link className="wordmark" href="/">
-          <Image src="/Logo.png" alt="" width={52} height={52} priority />
-          <span className="brand-text">
-            OUTCAST<span>STREETWEAR</span>
-          </span>
+      <nav className="shell nav" aria-label="Principal">
+        <Link className="wordmark" href="/" aria-label="Outcast, inicio">
+          <Image src="/Logo.png" alt="" width={40} height={40} priority />
+          <span>Outcast</span>
         </Link>
         <div className="desktop-links">
-          <Link href="/productos">Catálogo</Link>
-          <Link href="/oversize">Oversize</Link>
-          <Link href="/nosotros">La marca</Link>
-          <Link href={accountHref}>{accountLabel}</Link>
+          {all.map(([href, label]) => (
+            <Link key={href} href={href} aria-current={current(href)}>
+              {label}
+            </Link>
+          ))}
         </div>
-        <div className="actions">
-          <Link href="/carrito" aria-label={`Bolsa con ${totalItems} prendas`}>
-            Bolsa ({totalItems})
+        <div className="nav-actions">
+          <Link
+            className="bag-link"
+            href="/carrito"
+            aria-current={current("/carrito")}
+            aria-label={`Bolsa, ${totalItems} ${totalItems === 1 ? "prenda" : "prendas"}`}
+          >
+            Bolsa
+            <span className="bag-count" aria-hidden="true">
+              {ready ? totalItems : "·"}
+            </span>
           </Link>
           <button
             className="menu-toggle"
-            aria-expanded={open}
-            aria-label="Abrir menú"
-            onClick={() => setOpen(!open)}
+            aria-expanded={menuOpen}
+            aria-controls="menu-movil"
+            onClick={() => {
+              setOpen(!menuOpen);
+              setOpenedAt(pathname);
+            }}
           >
-            ☰
+            {menuOpen ? "Cerrar" : "Menú"}
           </button>
         </div>
       </nav>
-      {open && (
-        <div className="mobile-links">
-          {[
-            ["/productos", "Catálogo"],
-            ["/oversize", "Oversize"],
-            ["/nosotros", "La marca"],
-            [accountHref, accountLabel],
-          ].map(([url, label]) => (
-            <Link key={url} href={url} onClick={() => setOpen(false)}>
+      {menuOpen && (
+        <div id="menu-movil" className="mobile-links shell">
+          {all.map(([href, label]) => (
+            <Link
+              key={href}
+              href={href}
+              aria-current={current(href)}
+              onClick={() => setOpen(false)}
+            >
               {label}
             </Link>
           ))}

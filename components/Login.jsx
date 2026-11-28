@@ -42,7 +42,7 @@ export default function Login({ returnTo = "", initialAdmin = false }) {
   return (
     <section className="shell section login-layout">
       <div className="login-intro">
-        <p className="eyebrow">OUTCAST STREETWEAR</p>
+        <p className="eyebrow">Outcast</p>
         <h1>
           Tu estilo.
           <br />
@@ -53,7 +53,7 @@ export default function Login({ returnTo = "", initialAdmin = false }) {
         </p>
         <Link href="/productos">Explorar catálogo ↗</Link>
       </div>
-      <div className="panel">
+      <div className="panel login-panel">
         <div className="login-tabs" role="group" aria-label="Tipo de acceso">
           <button
             disabled={busy}
@@ -119,6 +119,7 @@ export default function Login({ returnTo = "", initialAdmin = false }) {
           </label>
           <button
             type="button"
+            className="text-button"
             aria-pressed={visible}
             onClick={() => setVisible(!visible)}
           >
@@ -129,7 +130,7 @@ export default function Login({ returnTo = "", initialAdmin = false }) {
               {error}
             </p>
           )}
-          <button className="button" disabled={busy}>
+          <button className="button full" disabled={busy}>
             {busy
               ? "Ingresando…"
               : register
@@ -138,9 +139,15 @@ export default function Login({ returnTo = "", initialAdmin = false }) {
                   ? "Entrar al panel"
                   : "Entrar"}
           </button>
+          {mode === "customer" && !register && (
+            <Link className="small" href="/recuperar">
+              ¿Olvidaste tu contraseña?
+            </Link>
+          )}
           {mode === "customer" && (
             <button
               type="button"
+              className="text-button"
               disabled={busy}
               onClick={() => {
                 setRegister(!register);
@@ -158,7 +165,7 @@ export default function Login({ returnTo = "", initialAdmin = false }) {
             : "Tu cuenta muestra los pedidos que realices con la sesión iniciada."}
         </p>
         {returnTo === "/carrito" && (
-          <Link className="button secondary" href="/carrito">
+          <Link className="button ghost full" href="/carrito">
             Continuar compra como invitado
           </Link>
         )}
