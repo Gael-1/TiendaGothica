@@ -241,6 +241,10 @@ test("Permissions, server pricing, WhatsApp checkout, customer isolation and tra
     "/login",
     "/login?next=/carrito",
     "/login?role=admin",
+    "/recuperar",
+    "/politicas/envios",
+    "/politicas/cambios",
+    "/privacidad",
   ])
     assert.equal((await fetch(base + route)).status, 200);
   assert.equal((await fetch(base + "/productos/" + id)).status, 200);
@@ -257,5 +261,142 @@ test("Permissions, server pricing, WhatsApp checkout, customer isolation and tra
   assert.equal(
     (await post({ action: "logout" }, admin, "not-a-url")).status,
     403,
+  );
+});
+
+test("Security headers on pages", async () => {
+  const r = await fetch(base + "/");
+  const csp = r.headers.get("content-security-policy") || "";
+  assert.ok(csp.includes("frame-ancestors 'none'"));
+  assert.ok(csp.includes("object-src 'none'"));
+  assert.equal(r.headers.get("x-frame-options"), "DENY");
+  assert.equal(r.headers.get("x-content-type-options"), "nosniff");
+  assert.equal(r.headers.get("x-powered-by"), null);
+  assert.equal(
+    (await fetch(base + "/admin")).headers.get("x-robots-tag"),
+    "noindex",
+  );
+});
+
+test("Password change and admin-issued recovery code", async () => {
+  const email = "reset@example.com";
+  const first = await post({
+    action: "register",
+    name: "Reset User",
+    email,
+    password: "original-password-1",
+  });
+  assert.equal(first.status, 200);
+  const second = await post({
+    action: "login",
+    email,
+    password: "original-password-1",
+  });
+  // Cambio con contraseña actual incorrecta.
+  assert.equal(
+    (
+      await post(
+        {
+          action: "changePassword",
+          current: "wrong-password!",
+          password: "new-password-22",
+        },
+        first.cookie,
+      )
+    ).status,
+    401,
+  );
+  assert.equal(
+    (
+      await post(
+        {
+          action: "changePassword",
+          current: "original-password-1",
+          password: "new-password-22",
+        },
+        first.cookie,
+      )
+    ).status,
+    200,
+  );
+  // Otras sesiones se cierran; la actual sigue activa.
+  const meOther = await (
+    await fetch(base + "/api/shop?kind=me", {
+      headers: { Cookie: second.cookie },
+    })
+  ).json();
+  assert.equal(meOther.role, "guest");
+  const meSame = await (
+    await fetch(base + "/api/shop?kind=me", {
+      headers: { Cookie: first.cookie },
+    })
+  ).json();
+  assert.equal(meSame.role, "customer");
+
+  // Solo el admin genera códigos.
+  assert.equal(
+    (await post({ action: "createReset", email }, first.cookie)).status,
+    403,
+  );
+  const admin = (
+    await post({ action: "adminLogin", password: "test-admin-password-only" })
+  ).cookie;
+  assert.equal(
+    (await post({ action: "createReset", email: "nobody@example.com" }, admin))
+      .status,
+    404,
+  );
+  const reset = await post({ action: "createReset", email }, admin);
+  assert.equal(reset.status, 200);
+  assert.match(reset.data.code, /^[A-Z2-9]{4}-[A-Z2-9]{4}$/);
+  assert.equal(
+    (
+      await post({
+        action: "resetPassword",
+        email,
+        code: "AAAA-AAAA",
+        password: "recovered-password-3",
+      })
+    ).status,
+    400,
+  );
+  assert.equal(
+    (
+      await post({
+        action: "resetPassword",
+        email,
+        code: reset.data.code.toLowerCase().replace("-", " "),
+        password: "recovered-password-3",
+      })
+    ).status,
+    200,
+  );
+  // El código es de un solo uso y cierra sesiones previas.
+  assert.equal(
+    (
+      await post({
+        action: "resetPassword",
+        email,
+        code: reset.data.code,
+        password: "another-password-4",
+      })
+    ).status,
+    400,
+  );
+  const after = await (
+    await fetch(base + "/api/shop?kind=me", {
+      headers: { Cookie: first.cookie },
+    })
+  ).json();
+  assert.equal(after.role, "guest");
+  assert.equal(
+    (await post({ action: "login", email, password: "new-password-22" }))
+      .status,
+    401,
+  );
+  assert.equal(
+    (await post({ action: "login", email, password: "recovered-password-3" }))
+      .status,
+    200,
   );
 });

@@ -1,37 +1,43 @@
+import Link from "next/link";
+import { WHATSAPP_URL } from "../../lib/store";
+
+export const metadata = { title: "La marca | Outcast" };
+
 export default function Page() {
   return (
-    <section className="shell section narrow">
-      <p className="eyebrow">LA MARCA</p>
-      <h1>Outcast Streetwear</h1>
-      <p>
-        Una tienda de ropa con inspiración en el estilo urbano, gótico y anime.
+    <section className="shell section narrow policy">
+      <p className="eyebrow">La marca</p>
+      <h1>Outcast</h1>
+      <p className="lead">
+        Ropa con inspiración urbana, gótica y anime, para quien prefiere vestir
+        a su manera.
       </p>
-      <div className="panel">
-        <h2>Cómo comprar</h2>
-        <p>
-          Elige tus prendas y tallas, agrégalas a la bolsa y completa tus datos.
-          La tienda generará una solicitud y abrirá WhatsApp con el resumen.
-          Pulsa enviar en WhatsApp para contactarnos.
-        </p>
-        <p>
-          La disponibilidad se confirma al aceptar el pedido. El envío y el pago
-          se coordinan por WhatsApp; el subtotal de la bolsa no incluye envío.
-        </p>
-        <h2>Datos de tu pedido</h2>
-        <p>
-          Tu nombre, teléfono y prendas elegidas se utilizan para gestionar tu
-          solicitud. No introduzcas datos de tarjeta en mensajes. Para consultas
-          sobre tus datos, entregas o cambios, contáctanos.
-        </p>
-        <a
-          className="button"
-          href="https://wa.me/528123408200"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          Contactar por WhatsApp
-        </a>
-      </div>
+      <h2>Cómo comprar</h2>
+      <ol>
+        <li>Elige tus prendas y tallas y agrégalas a la bolsa.</li>
+        <li>Completa tu nombre y teléfono; la tienda genera un folio.</li>
+        <li>Abre WhatsApp y envía el mensaje con tu pedido.</li>
+        <li>Confirmamos contigo disponibilidad, envío y forma de pago.</li>
+      </ol>
+      <p>
+        El subtotal de la bolsa no incluye envío. Consulta{" "}
+        <Link href="/politicas/envios">envíos y entregas</Link> y{" "}
+        <Link href="/politicas/cambios">cambios y devoluciones</Link>.
+      </p>
+      <h2>Tus datos</h2>
+      <p>
+        Usamos tu nombre, teléfono y prendas elegidas solo para gestionar tu
+        pedido. Nunca te pediremos datos de tarjeta. Más detalles en el{" "}
+        <Link href="/privacidad">aviso de privacidad</Link>.
+      </p>
+      <a
+        className="button"
+        href={WHATSAPP_URL}
+        target="_blank"
+        rel="noopener noreferrer"
+      >
+        Contactar por WhatsApp ↗
+      </a>
     </section>
   );
 }
