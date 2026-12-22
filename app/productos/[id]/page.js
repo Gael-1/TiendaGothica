@@ -3,7 +3,7 @@ import Link from "next/link";
 import Image from "next/image";
 import db, { product } from "../../../lib/db";
 import { money } from "../../../lib/client";
-import { categories } from "../../../lib/catalog";
+import { categories, hasSizes } from "../../../lib/catalog";
 import ProductSelection from "../../../components/ProductSelection";
 import { whatsappText } from "../../../lib/store";
 export const runtime = "nodejs";
@@ -18,7 +18,7 @@ export async function generateMetadata({ params }) {
       ? `${p.name} | Outcast Streetwear`
       : "Prenda no disponible | Outcast",
     description:
-      p?.description || "Encuentra tu siguiente prenda en Outcast Streetwear.",
+      p?.description || "Encuentra tu siguiente favorito en Outcast.",
   };
 }
 export default async function Page({ params }) {
@@ -58,7 +58,7 @@ export default async function Page({ params }) {
           </p>
           <p className="product-description">
             {p.description ||
-              "Consulta los detalles de esta prenda por WhatsApp."}
+              "Consulta los detalles de este artículo por WhatsApp."}
           </p>
           <ProductSelection product={p} />
           <div className="purchase-info">
@@ -68,8 +68,9 @@ export default async function Page({ params }) {
               entrega contigo por WhatsApp.
             </p>
             <p>
-              Las medidas dependen de cada prenda. Pregúntanos por el ancho y
-              largo antes de elegir tu talla.
+              {hasSizes(p.category)
+                ? "Las medidas dependen de cada prenda. Pregúntanos por el ancho y largo antes de elegir tu talla."
+                : "Pregúntanos por medidas, materiales o más fotos antes de pedir."}
             </p>
             <a
               href={whatsappText(
@@ -82,7 +83,7 @@ export default async function Page({ params }) {
               target="_blank"
               rel="noopener noreferrer"
             >
-              Consultar esta prenda ↗
+              Consultar este artículo ↗
             </a>
             <p className="small">
               <Link href="/politicas/envios">Envíos</Link> ·{" "}

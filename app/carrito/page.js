@@ -6,6 +6,7 @@ import { useCart } from "../../context/CartContext";
 import { request, money } from "../../lib/client";
 import { WHATSAPP_LABEL } from "../../lib/store";
 import { Stepper } from "../../components/ProductSelection";
+import { sizeLabel } from "../../lib/catalog";
 
 export default function Page() {
   const { cart, ready, removeFromCart, updateQuantity, totalPrice, clearCart } =
@@ -73,7 +74,7 @@ export default function Page() {
           <div>
             <ul
               className="cart-list"
-              aria-label={`${count} prendas en la bolsa`}
+              aria-label={`${count} artículos en la bolsa`}
             >
               {cart.map((i) => (
                 <li className="cart-row" key={i.id + i.size}>
@@ -89,11 +90,12 @@ export default function Page() {
                       <Link href={`/productos/${i.id}`}>{i.name}</Link>
                     </h2>
                     <p className="muted small">
-                      Talla {i.size} · {money(i.price)} c/u
+                      {sizeLabel(i.size) && `Talla ${i.size} · `}
+                      {money(i.price)} c/u
                     </p>
                     <div className="cart-controls">
                       <Stepper
-                        label={`Cantidad de ${i.name} talla ${i.size}`}
+                        label={`Cantidad de ${i.name}${sizeLabel(i.size) ? " talla " + i.size : ""}`}
                         value={i.quantity}
                         onChange={(n) => {
                           updateQuantity(i.id, i.size, n);

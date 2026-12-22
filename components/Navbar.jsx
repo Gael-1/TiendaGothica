@@ -1,15 +1,34 @@
 "use client";
 import Link from "next/link";
 import Image from "next/image";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { useState, useEffect } from "react";
 import { useCart } from "../context/CartContext";
 
 const links = [
   ["/productos", "Catálogo"],
   ["/oversize", "Oversize"],
+  ["/figuras", "Figuras"],
   ["/nosotros", "La marca"],
 ];
+
+function SearchIcon() {
+  return (
+    <svg
+      width="20"
+      height="20"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.6"
+      strokeLinecap="round"
+      aria-hidden="true"
+    >
+      <circle cx="10.5" cy="10.5" r="6.5" />
+      <path d="m15.5 15.5 5 5" />
+    </svg>
+  );
+}
 
 export default function Navbar() {
   const [open, setOpen] = useState(false);
@@ -17,6 +36,8 @@ export default function Navbar() {
   const { totalItems, ready } = useCart();
   const [role, setRole] = useState("guest");
   const pathname = usePathname();
+  const router = useRouter();
+  const [searchOpen, setSearchOpen] = useState(false);
   // El menú móvil se cierra solo al cambiar de página.
   const menuOpen = open && openedAt === pathname;
 
@@ -39,11 +60,22 @@ export default function Navbar() {
   }, [pathname]);
 
   useEffect(() => {
-    if (!menuOpen) return;
-    const onKey = (e) => e.key === "Escape" && setOpen(false);
+    if (!menuOpen && !searchOpen) return;
+    const onKey = (e) => {
+      if (e.key !== "Escape") return;
+      setOpen(false);
+      setSearchOpen(false);
+    };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [menuOpen]);
+  }, [menuOpen, searchOpen]);
+
+  function submitSearch(e) {
+    e.preventDefault();
+    const q = String(new FormData(e.currentTarget).get("q") || "").trim();
+    setSearchOpen(false);
+    router.push(q ? "/productos?q=" + encodeURIComponent(q) : "/productos");
+  }
 
   const account =
     role === "admin"
@@ -72,11 +104,23 @@ export default function Navbar() {
           ))}
         </div>
         <div className="nav-actions">
+          <button
+            className="icon-button"
+            aria-label="Buscar en la tienda"
+            aria-expanded={searchOpen}
+            aria-controls="buscador"
+            onClick={() => {
+              setSearchOpen(!searchOpen);
+              setOpen(false);
+            }}
+          >
+            <SearchIcon />
+          </button>
           <Link
             className="bag-link"
             href="/carrito"
             aria-current={current("/carrito")}
-            aria-label={`Bolsa, ${totalItems} ${totalItems === 1 ? "prenda" : "prendas"}`}
+            aria-label={`Bolsa, ${totalItems} ${totalItems === 1 ? "artículo" : "artículos"}`}
           >
             Bolsa
             <span className="bag-count" aria-hidden="true">
@@ -90,12 +134,37 @@ export default function Navbar() {
             onClick={() => {
               setOpen(!menuOpen);
               setOpenedAt(pathname);
+              setSearchOpen(false);
             }}
           >
             {menuOpen ? "Cerrar" : "Menú"}
           </button>
         </div>
       </nav>
+      {searchOpen && (
+        <form
+          id="buscador"
+          role="search"
+          className="header-search shell"
+          onSubmit={submitSearch}
+        >
+          <label className="sr-only" htmlFor="q-global">
+            Buscar en la tienda
+          </label>
+          <input
+            id="q-global"
+            name="q"
+            type="search"
+            maxLength="100"
+            placeholder="Busca playeras, figuras, accesorios…"
+            autoFocus
+            autoComplete="off"
+          />
+          <button className="button" type="submit">
+            Buscar
+          </button>
+        </form>
+      )}
       {menuOpen && (
         <div id="menu-movil" className="mobile-links shell">
           {all.map(([href, label]) => (

@@ -3,6 +3,13 @@ import { useEffect, useState, useCallback } from "react";
 import Link from "next/link";
 import ImagePicker from "./ImagePicker";
 import { request, money, statuses } from "../lib/client";
+import {
+  categories,
+  hasSizes,
+  sizes,
+  ONE_SIZE,
+  sizeLabel,
+} from "../lib/catalog";
 
 const actionLabels = {
   confirmed: "Confirmar pedido",
@@ -156,6 +163,7 @@ export default function Account({ admin = false }) {
     [error, setError] = useState(""),
     [busy, setBusy] = useState(false),
     [editing, setEditing] = useState(null),
+    [formCategory, setFormCategory] = useState("oversize"),
     [formVersion, setFormVersion] = useState(0);
   const load = useCallback(async () => {
     const r = await fetch("/api/shop?kind=me");
@@ -200,9 +208,10 @@ export default function Account({ admin = false }) {
     e.preventDefault();
     const form = e.currentTarget;
     const f = new FormData(form);
-    const stock = Object.fromEntries(
-      ["XS", "S", "M", "L", "XL", "XXL"].map((s) => [s, Number(f.get(s))]),
-    );
+    const category = f.get("category");
+    const stock = hasSizes(category)
+      ? Object.fromEntries(sizes.map((s) => [s, Number(f.get(s))]))
+      : { [ONE_SIZE]: Number(f.get("unico")) };
     setBusy(true);
     setError("");
     try {
@@ -227,13 +236,14 @@ export default function Account({ admin = false }) {
           name: f.get("name"),
           description: f.get("description"),
           price: Number(f.get("price")),
-          category: f.get("category"),
+          category,
           image,
           active: f.get("active") === "on",
           stock,
         })
       ) {
         setEditing(null);
+        setFormCategory("oversize");
         form.reset();
         setFormVersion((v) => v + 1);
       }
@@ -297,7 +307,7 @@ export default function Account({ admin = false }) {
                 className="panel"
                 onSubmit={save}
               >
-                <h2>{editing ? "Editar prenda" : "Nueva prenda"}</h2>
+                <h2>{editing ? "Editar artículo" : "Nuevo artículo"}</h2>
                 <label>
                   Nombre
                   <input
@@ -331,29 +341,58 @@ export default function Account({ admin = false }) {
                   Categoría
                   <select
                     name="category"
-                    defaultValue={editing?.category || "oversize"}
+                    value={formCategory}
+                    onChange={(e) => setFormCategory(e.target.value)}
                   >
-                    <option value="oversize">Oversize</option>
-                    <option value="clasica">Clásica</option>
-                    <option value="hoodie">Hoodie</option>
+                    <optgroup label="Ropa (con tallas)">
+                      {["oversize", "clasica", "hoodie"].map((c) => (
+                        <option key={c} value={c}>
+                          {categories[c]}
+                        </option>
+                      ))}
+                    </optgroup>
+                    <optgroup label="Otros artículos (sin talla)">
+                      {["figuras", "accesorios", "otros"].map((c) => (
+                        <option key={c} value={c}>
+                          {categories[c]}
+                        </option>
+                      ))}
+                    </optgroup>
                   </select>
                 </label>
                 <ImagePicker current={editing?.image || ""} />
-                <div className="sizes">
-                  {["XS", "S", "M", "L", "XL", "XXL"].map((s) => (
-                    <label key={s}>
-                      {s}
-                      <input
-                        name={s}
-                        type="number"
-                        min="0"
-                        max="10000"
-                        required
-                        defaultValue={editing?.stock[s] || 0}
-                      />
-                    </label>
-                  ))}
-                </div>
+                {hasSizes(formCategory) ? (
+                  <fieldset>
+                    <legend>Existencias por talla</legend>
+                    <div className="sizes">
+                      {sizes.map((s) => (
+                        <label key={s}>
+                          {s}
+                          <input
+                            name={s}
+                            type="number"
+                            min="0"
+                            max="10000"
+                            required
+                            defaultValue={editing?.stock[s] || 0}
+                          />
+                        </label>
+                      ))}
+                    </div>
+                  </fieldset>
+                ) : (
+                  <label>
+                    Piezas disponibles
+                    <input
+                      name="unico"
+                      type="number"
+                      min="0"
+                      max="10000"
+                      required
+                      defaultValue={editing?.stock[ONE_SIZE] || 0}
+                    />
+                  </label>
+                )}
                 <label className="checkbox">
                   <input
                     type="checkbox"
@@ -363,13 +402,16 @@ export default function Account({ admin = false }) {
                   Visible en catálogo
                 </label>
                 <button className="button" disabled={busy}>
-                  {busy ? "Guardando…" : "Guardar prenda"}
+                  {busy ? "Guardando…" : "Guardar artículo"}
                 </button>
                 {editing && (
                   <button
                     type="button"
                     className="text-button"
-                    onClick={() => setEditing(null)}
+                    onClick={() => {
+                      setEditing(null);
+                      setFormCategory("oversize");
+                    }}
                   >
                     Cancelar edición
                   </button>
@@ -378,24 +420,28 @@ export default function Account({ admin = false }) {
               <div className="panel">
                 <h2>Productos ({products.length})</h2>
                 <p className="muted">
-                  No se publican prendas de ejemplo. Agrega tus productos y
+                  No se publican artículos de ejemplo. Agrega tus productos y
                   fotografías reales.
                 </p>
                 {products.map((p) => (
                   <div className="admin-row" key={p.id}>
                     <strong>{p.name}</strong>
                     <p>
-                      {money(p.price)} · {p.active ? "Visible" : "Oculto"}
+                      {categories[p.category]} · {money(p.price)} ·{" "}
+                      {p.active ? "Visible" : "Oculto"}
                     </p>
                     <p>
                       {Object.entries(p.stock)
-                        .map(([s, n]) => `${s}: ${n}`)
+                        .map(([s, n]) =>
+                          sizeLabel(s) ? `${s}: ${n}` : `${n} piezas`,
+                        )
                         .join(" / ")}
                     </p>
                     <button
                       className="text-button"
                       onClick={() => {
                         setEditing(p);
+                        setFormCategory(p.category);
                         window.scrollTo({ top: 0, behavior: "smooth" });
                       }}
                     >
@@ -434,7 +480,9 @@ export default function Account({ admin = false }) {
                 <ul>
                   {o.items.map((i) => (
                     <li key={i.id + i.size}>
-                      {i.quantity} × {i.name} / {i.size} / {money(i.price)} c/u
+                      {i.quantity} × {i.name}
+                      {sizeLabel(i.size) && ` / ${i.size}`} / {money(i.price)}{" "}
+                      c/u
                     </li>
                   ))}
                 </ul>

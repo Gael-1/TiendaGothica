@@ -95,3 +95,10 @@ docker exec outcast npm run backup -- /data/respaldo.sqlite
 ```
 
 Antes de lanzar: completar las políticas, definir formas de pago y zonas de envío, y subir las fotos reales desde el panel.
+
+## Más artículos y búsqueda
+
+- **Lupa** en la barra superior: busca en toda la tienda y lleva a `/productos?q=…`. La búsqueda revisa nombre, descripción y categoría.
+- **Categorías nuevas sin talla:** Figuras, Accesorios y Más artículos. En el panel, al elegir una de estas categorías el formulario pide solo «Piezas disponibles» en lugar de existencias por talla. Internamente se guardan como talla `Única`, que no se muestra al cliente ni en el mensaje de WhatsApp.
+- **Catálogo:** botones rápidos Todo · Ropa · Figuras · Accesorios · Más; el filtro de talla solo aparece para ropa. También se puede enlazar directo a un tipo con `/productos?tipo=figuras`.
+- Página propia en `/figuras`. Para agregar más categorías, edita `categories` y `groups` en `lib/catalog.js`.
