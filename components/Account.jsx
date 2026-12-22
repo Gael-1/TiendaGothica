@@ -5,8 +5,10 @@ import ImagePicker from "./ImagePicker";
 import { request, money, statuses } from "../lib/client";
 import {
   categories,
+  groups,
   hasSizes,
-  sizes,
+  sizesFor,
+  lineSuggestions,
   ONE_SIZE,
   sizeLabel,
 } from "../lib/catalog";
@@ -210,7 +212,9 @@ export default function Account({ admin = false }) {
     const f = new FormData(form);
     const category = f.get("category");
     const stock = hasSizes(category)
-      ? Object.fromEntries(sizes.map((s) => [s, Number(f.get(s))]))
+      ? Object.fromEntries(
+          sizesFor(category).map((s) => [s, Number(f.get("talla-" + s))]),
+        )
       : { [ONE_SIZE]: Number(f.get("unico")) };
     setBusy(true);
     setError("");
@@ -237,6 +241,7 @@ export default function Account({ admin = false }) {
           description: f.get("description"),
           price: Number(f.get("price")),
           category,
+          line: f.get("line"),
           image,
           active: f.get("active") === "on",
           stock,
@@ -344,32 +349,48 @@ export default function Account({ admin = false }) {
                     value={formCategory}
                     onChange={(e) => setFormCategory(e.target.value)}
                   >
-                    <optgroup label="Ropa (con tallas)">
-                      {["oversize", "clasica", "hoodie"].map((c) => (
-                        <option key={c} value={c}>
-                          {categories[c]}
-                        </option>
-                      ))}
-                    </optgroup>
-                    <optgroup label="Otros artículos (sin talla)">
-                      {["figuras", "accesorios", "otros"].map((c) => (
-                        <option key={c} value={c}>
-                          {categories[c]}
-                        </option>
-                      ))}
-                    </optgroup>
+                    {Object.values(groups).map((g) => (
+                      <optgroup key={g.label} label={g.label}>
+                        {g.categories.map((c) => (
+                          <option key={c} value={c}>
+                            {categories[c]}
+                            {hasSizes(c) ? " (con tallas)" : ""}
+                          </option>
+                        ))}
+                      </optgroup>
+                    ))}
                   </select>
+                </label>
+                <label>
+                  Colección o franquicia (opcional)
+                  <input
+                    name="line"
+                    list="colecciones"
+                    maxLength="60"
+                    placeholder="Anime, Club Misterio, Marca original…"
+                    defaultValue={editing?.line || ""}
+                  />
+                  <datalist id="colecciones">
+                    {[
+                      ...new Set([
+                        ...lineSuggestions,
+                        ...products.map((p) => p.line).filter(Boolean),
+                      ]),
+                    ].map((l) => (
+                      <option key={l} value={l} />
+                    ))}
+                  </datalist>
                 </label>
                 <ImagePicker current={editing?.image || ""} />
                 {hasSizes(formCategory) ? (
                   <fieldset>
                     <legend>Existencias por talla</legend>
                     <div className="sizes">
-                      {sizes.map((s) => (
+                      {sizesFor(formCategory).map((s) => (
                         <label key={s}>
                           {s}
                           <input
-                            name={s}
+                            name={"talla-" + s}
                             type="number"
                             min="0"
                             max="10000"
@@ -427,7 +448,8 @@ export default function Account({ admin = false }) {
                   <div className="admin-row" key={p.id}>
                     <strong>{p.name}</strong>
                     <p>
-                      {categories[p.category]} · {money(p.price)} ·{" "}
+                      {categories[p.category]}
+                      {p.line && ` · ${p.line}`} · {money(p.price)} ·{" "}
                       {p.active ? "Visible" : "Oculto"}
                     </p>
                     <p>

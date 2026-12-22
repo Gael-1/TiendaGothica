@@ -460,3 +460,65 @@ test("Sizeless items (figures, accessories) can be sold", async () => {
   ])
     assert.equal((await fetch(base + route)).status, 200);
 });
+
+test("Kids sizes, women's section and collection field", async () => {
+  const admin = (
+    await post({ action: "adminLogin", password: "test-admin-password-only" })
+  ).cookie;
+  const kids = {
+    action: "saveProduct",
+    name: "Playera niño prueba",
+    description: "",
+    price: 250,
+    category: "ninos",
+    line: "  Club   Misterio ",
+    image: "",
+    stock: { 6: 2, 8: 0 },
+    active: true,
+  };
+  assert.equal((await post({ ...kids, stock: { M: 2 } }, admin)).status, 400);
+  assert.equal((await post(kids, admin)).status, 200);
+  assert.equal(
+    (
+      await post(
+        { ...kids, name: "Blusa prueba", category: "mujer", stock: { 6: 1 } },
+        admin,
+      )
+    ).status,
+    400,
+  );
+  assert.equal(
+    (
+      await post(
+        {
+          ...kids,
+          name: "Collar prueba",
+          category: "joyeria",
+          line: "Marca original",
+          stock: { Única: 4 },
+        },
+        admin,
+      )
+    ).status,
+    200,
+  );
+  const list = await (await fetch(base + "/api/shop")).json();
+  const shirt = list.find((p) => p.name === "Playera niño prueba");
+  assert.equal(shirt.line, "Club Misterio");
+  assert.deepEqual(shirt.stock, { 6: 2, 8: 0 });
+  assert.equal(
+    list.find((p) => p.name === "Collar prueba").line,
+    "Marca original",
+  );
+  const order = await post({
+    action: "order",
+    name: "Mamá",
+    phone: "8123408200",
+    delivery: "pickup",
+    items: [{ id: shirt.id, size: "6", quantity: 1 }],
+  });
+  assert.equal(order.status, 200);
+  assert.ok(decodeURIComponent(order.data.url).includes("/ talla 6 /"));
+  for (const route of ["/mujer", "/ninos", "/coleccionables", "/joyeria"])
+    assert.equal((await fetch(base + route)).status, 200);
+});
