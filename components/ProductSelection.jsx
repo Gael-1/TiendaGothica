@@ -2,7 +2,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import { useCart } from "../context/CartContext";
-import { cartLimit, sizes, hasSizes, ONE_SIZE } from "../lib/catalog";
+import { cartLimit, sizesFor, hasSizes, ONE_SIZE } from "../lib/catalog";
 
 export function Stepper({ value, min = 1, max = 99, onChange, label }) {
   return (
@@ -38,7 +38,9 @@ export default function ProductSelection({ product }) {
   const already =
     cart.find((i) => i.id === product.id && i.size === size)?.quantity || 0;
   const remaining = Math.max(0, cartLimit(product, size) - already);
-  const offered = sized ? sizes.filter((s) => s in product.stock) : [ONE_SIZE];
+  const offered = sized
+    ? sizesFor(product.category).filter((s) => s in product.stock)
+    : [ONE_SIZE];
   const soldOut = !offered.some((s) => product.stock[s] > 0);
 
   if (soldOut)

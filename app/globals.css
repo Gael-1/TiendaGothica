@@ -1150,6 +1150,14 @@ details.panel > form {
     grid-template-columns: 1fr 1fr;
   }
 }
+@media (max-width: 1040px) {
+  .desktop-links {
+    display: none;
+  }
+  .menu-toggle {
+    display: block;
+  }
+}
 @media (max-width: 860px) {
   .checkout-grid,
   .admin-grid,
@@ -1168,12 +1176,6 @@ details.panel > form {
   }
   .section {
     padding: 36px 0;
-  }
-  .desktop-links {
-    display: none;
-  }
-  .menu-toggle {
-    display: block;
   }
   .wordmark {
     font-size: 1.3rem;

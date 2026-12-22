@@ -7,8 +7,9 @@ import { useCart } from "../context/CartContext";
 
 const links = [
   ["/productos", "Catálogo"],
-  ["/oversize", "Oversize"],
-  ["/figuras", "Figuras"],
+  ["/mujer", "Mujer"],
+  ["/ninos", "Niños"],
+  ["/coleccionables", "Coleccionables"],
   ["/nosotros", "La marca"],
 ];
 
@@ -156,7 +157,7 @@ export default function Navbar() {
             name="q"
             type="search"
             maxLength="100"
-            placeholder="Busca playeras, figuras, accesorios…"
+            placeholder="Busca playeras, figuras, joyería…"
             autoFocus
             autoComplete="off"
           />

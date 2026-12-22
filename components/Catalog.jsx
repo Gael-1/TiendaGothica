@@ -7,6 +7,9 @@ import {
   categories,
   groups,
   sizes,
+  kidSizes,
+  allSizes,
+  sizesFor,
   hasSizes,
   filterProducts,
 } from "../lib/catalog";
@@ -15,7 +18,7 @@ import { WHATSAPP_URL } from "../lib/store";
 
 function Card({ p }) {
   const sized = hasSizes(p.category);
-  const offered = sized ? sizes.filter((s) => s in p.stock) : [];
+  const offered = sized ? sizesFor(p.category).filter((s) => s in p.stock) : [];
   const soldOut = !Object.values(p.stock).some((n) => n > 0);
   return (
     <article className="card">
@@ -34,7 +37,10 @@ function Card({ p }) {
           )}
           {soldOut && <span className="badge">Agotado</span>}
         </div>
-        <p className="eyebrow">{categories[p.category]}</p>
+        <p className="eyebrow">
+          {categories[p.category]}
+          {p.line && ` · ${p.line}`}
+        </p>
         <h3>{p.name}</h3>
         <p className="price">{money(p.price)}</p>
         {sized && (
@@ -56,12 +62,19 @@ function Card({ p }) {
   );
 }
 
-function CatalogView({ category, featured, initialSearch, initialGroup }) {
+function CatalogView({
+  category,
+  featured,
+  initialSearch,
+  initialGroup,
+  lockGroup = false,
+}) {
   const [products, setProducts] = useState(null);
   const [error, setError] = useState("");
   const [search, setSearch] = useState(initialSearch);
   const [group, setGroup] = useState(initialGroup);
   const [chosenCategory, setCategory] = useState("");
+  const [line, setLine] = useState("");
   const [size, setSize] = useState("");
   const [available, setAvailable] = useState(false);
   const [sort, setSort] = useState("name");
@@ -82,17 +95,38 @@ function CatalogView({ category, featured, initialSearch, initialGroup }) {
   const shown = filterProducts(products || [], {
     search,
     group: category ? "" : group,
+    line,
     category: category || chosenCategory,
     size,
     available,
     sort,
   });
   const active =
-    Boolean(search || chosenCategory || size || available) || sort !== "name";
+    Boolean(search || chosenCategory || line || size || available) ||
+    sort !== "name";
   const groupCategories = group
     ? groups[group].categories
     : Object.keys(categories);
-  const showSize = category ? hasSizes(category) : !group || group === "ropa";
+  const sizeOptions = category
+    ? sizesFor(category)
+    : !group
+      ? allSizes
+      : group === "ninos"
+        ? kidSizes
+        : ["ropa", "mujer"].includes(group)
+          ? sizes
+          : [];
+  // Colecciones disponibles en lo que se está viendo (Anime, Club Misterio…).
+  const lines = [
+    ...new Set(
+      filterProducts(products || [], {
+        category,
+        group: category ? "" : group,
+      })
+        .map((p) => p.line)
+        .filter(Boolean),
+    ),
+  ].sort((a, b) => a.localeCompare(b, "es"));
   const Heading = featured ? "h2" : "h1";
   const title = featured
     ? "La colección"
@@ -115,7 +149,7 @@ function CatalogView({ category, featured, initialSearch, initialGroup }) {
           </Link>
         )}
       </div>
-      {!featured && !category && (
+      {!featured && !category && !lockGroup && (
         <div className="chips" role="group" aria-label="Tipo de artículo">
           {[
             ["", "Todo"],
@@ -127,7 +161,7 @@ function CatalogView({ category, featured, initialSearch, initialGroup }) {
               onClick={() => {
                 setGroup(key);
                 setCategory("");
-                if (key && key !== "ropa") setSize("");
+                setSize("");
               }}
             >
               {label}
@@ -141,7 +175,7 @@ function CatalogView({ category, featured, initialSearch, initialGroup }) {
             <span className="sr-only">Buscar</span>
             <input
               type="search"
-              placeholder="Buscar ropa, figuras, accesorios…"
+              placeholder="Buscar ropa, figuras, joyería…"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
             />
@@ -174,13 +208,26 @@ function CatalogView({ category, featured, initialSearch, initialGroup }) {
                 </select>
               </label>
             )}
-            {showSize && (
+            {lines.length > 0 && (
+              <label>
+                Colección
+                <select value={line} onChange={(e) => setLine(e.target.value)}>
+                  <option value="">Todas</option>
+                  {lines.map((l) => (
+                    <option key={l}>{l}</option>
+                  ))}
+                </select>
+              </label>
+            )}
+            {sizeOptions.length > 0 && (
               <label>
                 Talla
                 <select value={size} onChange={(e) => setSize(e.target.value)}>
                   <option value="">Todas</option>
-                  {sizes.map((s) => (
-                    <option key={s}>{s}</option>
+                  {sizeOptions.map((s) => (
+                    <option key={s} value={s}>
+                      {kidSizes.includes(s) ? `${s} (niños)` : s}
+                    </option>
                   ))}
                 </select>
               </label>
@@ -207,6 +254,7 @@ function CatalogView({ category, featured, initialSearch, initialGroup }) {
                 onClick={() => {
                   setSearch("");
                   setCategory("");
+                  setLine("");
                   setSize("");
                   setAvailable(false);
                   setSort("name");
@@ -277,7 +325,9 @@ function CatalogFromUrl(props) {
   );
 }
 
-export default function Catalog({ category, featured = false }) {
+export default function Catalog({ category, section, featured = false }) {
+  if (section)
+    return <CatalogView initialSearch="" initialGroup={section} lockGroup />;
   if (featured || category)
     return (
       <CatalogView

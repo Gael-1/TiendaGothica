@@ -51,7 +51,10 @@ export default async function Page({ params }) {
           )}
         </div>
         <div>
-          <p className="eyebrow">{categories[p.category]}</p>
+          <p className="eyebrow">
+            {categories[p.category]}
+            {p.line && ` · ${p.line}`}
+          </p>
           <h1>{p.name}</h1>
           <p className="detail-price">
             {money(p.price)} <small>MXN</small>

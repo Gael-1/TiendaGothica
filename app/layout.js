@@ -13,7 +13,7 @@ import { WHATSAPP_URL, WHATSAPP_LABEL } from "../lib/store";
 export const metadata = {
   title: "Outcast | Streetwear",
   description:
-    "Ropa streetwear gótica y anime, figuras y accesorios. Explora la tienda y confirma tu pedido por WhatsApp.",
+    "Ropa streetwear gótica y anime para mujer, hombre y niños, coleccionables, joyería y accesorios. Explora la tienda y confirma tu pedido por WhatsApp.",
 };
 
 export const viewport = {
@@ -42,8 +42,10 @@ export default function Layout({ children }) {
               <nav aria-label="Tienda">
                 <p className="footer-title">Tienda</p>
                 <Link href="/productos">Catálogo</Link>
-                <Link href="/oversize">Oversize</Link>
-                <Link href="/figuras">Figuras</Link>
+                <Link href="/mujer">Mujer</Link>
+                <Link href="/ninos">Niños</Link>
+                <Link href="/coleccionables">Coleccionables</Link>
+                <Link href="/joyeria">Joyería</Link>
                 <Link href="/carrito">Bolsa</Link>
                 <Link href="/cuenta">Mi cuenta</Link>
               </nav>

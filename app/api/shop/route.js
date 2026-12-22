@@ -11,7 +11,7 @@ import db, { product, hashPassword, verifyPassword } from "../../../lib/db";
 import {
   categories,
   hasSizes,
-  sizes,
+  sizesFor,
   ONE_SIZE,
   sizeLabel,
 } from "../../../lib/catalog";
@@ -298,7 +298,9 @@ export async function POST(req) {
         !Object.keys(stock).length ||
         typeof stock !== "object" ||
         Object.keys(stock).some((k) =>
-          hasSizes(b.category) ? !sizes.includes(k) : k !== ONE_SIZE,
+          hasSizes(b.category)
+            ? !sizesFor(b.category).includes(k)
+            : k !== ONE_SIZE,
         ) ||
         Object.values(stock).some(
           (n) => !Number.isInteger(n) || n < 0 || n > 10000,
@@ -315,7 +317,7 @@ export async function POST(req) {
         );
       const id = b.id || randomUUID();
       db.prepare(
-        "INSERT INTO products VALUES (?,?,?,?,?,?,?,?) ON CONFLICT(id) DO UPDATE SET name=excluded.name,description=excluded.description,price=excluded.price,category=excluded.category,image=excluded.image,stock=excluded.stock,active=excluded.active",
+        "INSERT INTO products (id,name,description,price,category,image,stock,active,line) VALUES (?,?,?,?,?,?,?,?,?) ON CONFLICT(id) DO UPDATE SET name=excluded.name,description=excluded.description,price=excluded.price,category=excluded.category,image=excluded.image,stock=excluded.stock,active=excluded.active,line=excluded.line",
       ).run(
         id,
         b.name.trim(),
@@ -325,6 +327,10 @@ export async function POST(req) {
         b.image || "",
         JSON.stringify(stock),
         b.active ? 1 : 0,
+        String(b.line || "")
+          .replace(/\s+/g, " ")
+          .trim()
+          .slice(0, 60),
       );
       return reply({ ok: true });
     }
