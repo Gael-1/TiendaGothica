@@ -497,7 +497,7 @@ details.panel > form {
 .nav-actions {
   display: flex;
   align-items: center;
-  gap: 20px;
+  gap: 14px;
 }
 .bag-link {
   display: inline-flex;
@@ -516,6 +516,54 @@ details.panel > form {
   border-radius: 11px;
   font-size: 0.72rem;
   letter-spacing: 0;
+}
+.icon-button {
+  display: inline-grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  color: var(--muted);
+  transition: color 0.15s;
+}
+.icon-button:hover,
+.icon-button[aria-expanded="true"] {
+  color: var(--text);
+}
+.header-search {
+  display: flex;
+  gap: 10px;
+  padding: 4px 0 18px;
+}
+.header-search input {
+  flex: 1;
+}
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 20px;
+}
+.chips button {
+  min-height: 38px;
+  padding: 0 16px;
+  border: 1px solid var(--line-strong);
+  border-radius: 19px;
+  font-size: 0.78rem;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--muted);
+  transition:
+    color 0.15s,
+    border-color 0.15s;
+}
+.chips button:hover {
+  color: var(--text);
+  border-color: var(--text);
+}
+.chips button[aria-pressed="true"] {
+  background: var(--text);
+  border-color: var(--text);
+  color: var(--bg);
 }
 .menu-toggle {
   display: none;

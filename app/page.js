@@ -11,8 +11,8 @@ export default function Home() {
           Viste a tu <em>manera.</em>
         </h1>
         <p className="hero-copy">
-          Siluetas amplias y una identidad propia. Prendas en negro para quien
-          no sigue la corriente.
+          Ropa, figuras y accesorios con identidad propia, para quien no sigue
+          la corriente.
         </p>
         <div className="actions">
           <Link className="button" href="/productos">
@@ -41,7 +41,7 @@ export default function Home() {
             <span className="step-number">I</span>
             <h3>Elige</h3>
             <p className="muted">
-              Revisa las tallas disponibles y agrega tus prendas a la bolsa.
+              Encuentra lo que te gusta y agrégalo a la bolsa.
             </p>
           </li>
           <li>

@@ -13,7 +13,7 @@ import { WHATSAPP_URL, WHATSAPP_LABEL } from "../lib/store";
 export const metadata = {
   title: "Outcast | Streetwear",
   description:
-    "Ropa streetwear gótica y anime. Explora la colección y confirma tu pedido por WhatsApp.",
+    "Ropa streetwear gótica y anime, figuras y accesorios. Explora la tienda y confirma tu pedido por WhatsApp.",
 };
 
 export const viewport = {
@@ -43,6 +43,7 @@ export default function Layout({ children }) {
                 <p className="footer-title">Tienda</p>
                 <Link href="/productos">Catálogo</Link>
                 <Link href="/oversize">Oversize</Link>
+                <Link href="/figuras">Figuras</Link>
                 <Link href="/carrito">Bolsa</Link>
                 <Link href="/cuenta">Mi cuenta</Link>
               </nav>

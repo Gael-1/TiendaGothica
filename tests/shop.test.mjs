@@ -400,3 +400,63 @@ test("Password change and admin-issued recovery code", async () => {
     200,
   );
 });
+
+test("Sizeless items (figures, accessories) can be sold", async () => {
+  const admin = (
+    await post({ action: "adminLogin", password: "test-admin-password-only" })
+  ).cookie;
+  const figure = {
+    action: "saveProduct",
+    name: "Figura de prueba",
+    description: "Figura coleccionable",
+    price: 650,
+    category: "figuras",
+    image: "",
+    stock: { Única: 2 },
+    active: true,
+  };
+  // Una figura no acepta tallas y la ropa no acepta "Única".
+  assert.equal((await post({ ...figure, stock: { M: 2 } }, admin)).status, 400);
+  assert.equal(
+    (await post({ ...figure, category: "oversize" }, admin)).status,
+    400,
+  );
+  assert.equal(
+    (await post({ ...figure, category: "inventada" }, admin)).status,
+    400,
+  );
+  assert.equal((await post(figure, admin)).status, 200);
+  const item = (await (await fetch(base + "/api/shop")).json()).find(
+    (p) => p.name === "Figura de prueba",
+  );
+  assert.equal(item.category, "figuras");
+  const order = await post({
+    action: "order",
+    name: "Niño",
+    phone: "8123408200",
+    delivery: "pickup",
+    items: [{ id: item.id, size: "Única", quantity: 2 }],
+  });
+  assert.equal(order.status, 200);
+  const text = decodeURIComponent(order.data.url);
+  assert.ok(text.includes("2 × Figura de prueba / $650.00"));
+  assert.ok(!text.includes("talla Única"));
+  assert.equal(
+    (
+      await post({
+        action: "order",
+        name: "Otro",
+        phone: "8123408201",
+        delivery: "pickup",
+        items: [{ id: item.id, size: "Única", quantity: 3 }],
+      })
+    ).status,
+    409,
+  );
+  for (const route of [
+    "/figuras",
+    "/productos?q=figura",
+    "/productos?tipo=figuras",
+  ])
+    assert.equal((await fetch(base + route)).status, 200);
+});

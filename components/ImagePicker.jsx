@@ -14,7 +14,7 @@ export default function ImagePicker({ current = "" }) {
   return (
     <div>
       <label>
-        Fotografía de la prenda
+        Fotografía del artículo
         <input
           name="photo"
           type="file"
@@ -39,14 +39,14 @@ export default function ImagePicker({ current = "" }) {
         />
       </label>
       <p className="muted">
-        Selecciona una imagen de tu computadora. Se subirá al guardar la prenda.
-        Máximo 5 MB.
+        Selecciona una imagen de tu computadora. Se subirá al guardar el
+        artículo. Máximo 5 MB.
       </p>
       {error && <p role="alert">{error}</p>}
       {(preview || current) && (
         <Image
           src={preview || current}
-          alt="Vista previa de la prenda"
+          alt="Vista previa del artículo"
           width={240}
           height={300}
           unoptimized

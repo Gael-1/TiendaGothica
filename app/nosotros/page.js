@@ -9,12 +9,14 @@ export default function Page() {
       <p className="eyebrow">La marca</p>
       <h1>Outcast</h1>
       <p className="lead">
-        Ropa con inspiración urbana, gótica y anime, para quien prefiere vestir
-        a su manera.
+        Ropa, figuras y accesorios con inspiración urbana, gótica y anime, para
+        quien prefiere vivir a su manera.
       </p>
       <h2>Cómo comprar</h2>
       <ol>
-        <li>Elige tus prendas y tallas y agrégalas a la bolsa.</li>
+        <li>
+          Elige tus artículos (y talla, si es ropa) y agrégalos a la bolsa.
+        </li>
         <li>Completa tu nombre y teléfono; la tienda genera un folio.</li>
         <li>Abre WhatsApp y envía el mensaje con tu pedido.</li>
         <li>Confirmamos contigo disponibilidad, envío y forma de pago.</li>
@@ -26,7 +28,7 @@ export default function Page() {
       </p>
       <h2>Tus datos</h2>
       <p>
-        Usamos tu nombre, teléfono y prendas elegidas solo para gestionar tu
+        Usamos tu nombre, teléfono y artículos elegidos solo para gestionar tu
         pedido. Nunca te pediremos datos de tarjeta. Más detalles en el{" "}
         <Link href="/privacidad">aviso de privacidad</Link>.
       </p>

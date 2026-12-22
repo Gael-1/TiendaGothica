@@ -8,6 +8,13 @@ import {
   timingSafeEqual,
 } from "node:crypto";
 import db, { product, hashPassword, verifyPassword } from "../../../lib/db";
+import {
+  categories,
+  hasSizes,
+  sizes,
+  ONE_SIZE,
+  sizeLabel,
+} from "../../../lib/catalog";
 import { whatsappText } from "../../../lib/store";
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -282,21 +289,22 @@ export async function POST(req) {
         !Number.isFinite(b.price) ||
         b.price <= 0 ||
         b.price > 100000 ||
-        !["oversize", "clasica", "hoodie"].includes(b.category)
+        !Object.hasOwn(categories, b.category)
       )
         return reply({ error: "Revisa nombre, precio y categoría." }, 400);
       const stock = b.stock;
       if (
         !stock ||
         !Object.keys(stock).length ||
-        Object.keys(stock).some(
-          (k) => !["XS", "S", "M", "L", "XL", "XXL"].includes(k),
+        typeof stock !== "object" ||
+        Object.keys(stock).some((k) =>
+          hasSizes(b.category) ? !sizes.includes(k) : k !== ONE_SIZE,
         ) ||
         Object.values(stock).some(
           (n) => !Number.isInteger(n) || n < 0 || n > 10000,
         )
       )
-        return reply({ error: "Existencias inválidas por talla." }, 400);
+        return reply({ error: "Existencias inválidas." }, 400);
       if (b.image && !/^\/(?!\/)[a-zA-Z0-9_./-]+$/.test(b.image))
         return reply(
           {
@@ -350,7 +358,9 @@ export async function POST(req) {
               (!row.active || (stock[item.size] || 0) < item.quantity)
             )
               throw new Error(
-                "Stock insuficiente: " + item.name + " / " + item.size,
+                "Stock insuficiente: " +
+                  item.name +
+                  (sizeLabel(item.size) ? " / " + item.size : ""),
               );
             stock[item.size] =
               (stock[item.size] || 0) +
@@ -398,7 +408,7 @@ export async function POST(req) {
           (JSON.parse(row.stock)[item.size] || 0) < item.quantity
         )
           return reply(
-            { error: "Revisa disponibilidad y cantidad de las prendas." },
+            { error: "Revisa disponibilidad y cantidad de los artículos." },
             409,
           );
         total += row.price * item.quantity;
@@ -438,7 +448,7 @@ export async function POST(req) {
           "pending",
           new Date().toISOString(),
         );
-      const message = `Hola, quiero confirmar el pedido #${id}.\nNombre: ${b.name.trim()}\nTeléfono: ${b.phone}\nEntrega: ${b.delivery === "pickup" ? "Recoger (coordinar punto)" : "Envío (cotizar)"}\n\n${items.map((i) => `${i.quantity} × ${i.name} / talla ${i.size} / $${i.price.toFixed(2)} MXN c/u`).join("\n")}\n\nSubtotal: $${(total / 100).toFixed(2)} MXN.\nEnvío por cotizar. Confirmar disponibilidad, entrega y forma de pago.`;
+      const message = `Hola, quiero confirmar el pedido #${id}.\nNombre: ${b.name.trim()}\nTeléfono: ${b.phone}\nEntrega: ${b.delivery === "pickup" ? "Recoger (coordinar punto)" : "Envío (cotizar)"}\n\n${items.map((i) => `${i.quantity} × ${i.name}${sizeLabel(i.size) ? " / talla " + i.size : ""} / $${i.price.toFixed(2)} MXN c/u`).join("\n")}\n\nSubtotal: $${(total / 100).toFixed(2)} MXN.\nEnvío por cotizar. Confirmar disponibilidad, entrega y forma de pago.`;
       return reply({
         id,
         url: whatsappText(message),
