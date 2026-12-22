@@ -1,17 +1,10 @@
 "use client";
 import Link from "next/link";
 import Image from "next/image";
-import { usePathname, useRouter } from "next/navigation";
-import { useState, useEffect } from "react";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { Suspense, useState, useEffect } from "react";
 import { useCart } from "../context/CartContext";
-
-const links = [
-  ["/productos", "Catálogo"],
-  ["/mujer", "Mujer"],
-  ["/ninos", "Niños"],
-  ["/coleccionables", "Coleccionables"],
-  ["/nosotros", "La marca"],
-];
+import { groups, sectionPath } from "../lib/catalog";
 
 function SearchIcon() {
   return (
@@ -21,7 +14,7 @@ function SearchIcon() {
       viewBox="0 0 24 24"
       fill="none"
       stroke="currentColor"
-      strokeWidth="1.6"
+      strokeWidth="2"
       strokeLinecap="round"
       aria-hidden="true"
     >
@@ -31,16 +24,85 @@ function SearchIcon() {
   );
 }
 
-export default function Navbar() {
-  const [open, setOpen] = useState(false);
-  const [openedAt, setOpenedAt] = useState("");
-  const { totalItems, ready } = useCart();
-  const [role, setRole] = useState("guest");
-  const pathname = usePathname();
+function BagIcon() {
+  return (
+    <svg
+      width="24"
+      height="24"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.7"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      <path d="M5 8h14l-1 12H6L5 8Z" />
+      <path d="M9 8V6a3 3 0 0 1 6 0v2" />
+    </svg>
+  );
+}
+
+// Buscador: muestra en la caja la búsqueda actual de la URL.
+function SearchForm() {
   const router = useRouter();
-  const [searchOpen, setSearchOpen] = useState(false);
-  // El menú móvil se cierra solo al cambiar de página.
-  const menuOpen = open && openedAt === pathname;
+  const params = useSearchParams();
+  const current = params.get("q") || "";
+  const currentType = params.get("tipo") || "";
+  function submit(e) {
+    e.preventDefault();
+    const f = new FormData(e.currentTarget);
+    const q = String(f.get("q") || "").trim();
+    const tipo = String(f.get("tipo") || "");
+    const query = new URLSearchParams();
+    if (q) query.set("q", q);
+    if (tipo) query.set("tipo", tipo);
+    router.push("/productos" + (query.size ? "?" + query : ""));
+  }
+  return (
+    <form
+      role="search"
+      className="header-search"
+      onSubmit={submit}
+      key={current + "|" + currentType}
+    >
+      <label className="sr-only" htmlFor="tipo-global">
+        Departamento
+      </label>
+      <select
+        id="tipo-global"
+        name="tipo"
+        defaultValue={Object.hasOwn(groups, currentType) ? currentType : ""}
+      >
+        <option value="">Todo</option>
+        {Object.entries(groups).map(([k, g]) => (
+          <option key={k} value={k}>
+            {g.label}
+          </option>
+        ))}
+      </select>
+      <label className="sr-only" htmlFor="q-global">
+        Buscar en Outcast
+      </label>
+      <input
+        id="q-global"
+        name="q"
+        type="search"
+        maxLength="100"
+        placeholder="Buscar en Outcast…"
+        autoComplete="off"
+        defaultValue={current}
+      />
+      <button type="submit" aria-label="Buscar">
+        <SearchIcon />
+      </button>
+    </form>
+  );
+}
+
+export default function Navbar() {
+  const { totalItems, ready } = useCart();
+  const [me, setMe] = useState({ role: "guest" });
+  const pathname = usePathname();
 
   useEffect(() => {
     let active = true;
@@ -50,8 +112,8 @@ export default function Navbar() {
           if (!r.ok) throw Error();
           return r.json();
         })
-        .then((me) => active && setRole(me.role))
-        .catch(() => active && setRole("guest"));
+        .then((m) => active && setMe(m))
+        .catch(() => active && setMe({ role: "guest" }));
     refresh();
     window.addEventListener("outcast-session", refresh);
     return () => {
@@ -60,126 +122,68 @@ export default function Navbar() {
     };
   }, [pathname]);
 
-  useEffect(() => {
-    if (!menuOpen && !searchOpen) return;
-    const onKey = (e) => {
-      if (e.key !== "Escape") return;
-      setOpen(false);
-      setSearchOpen(false);
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [menuOpen, searchOpen]);
-
-  function submitSearch(e) {
-    e.preventDefault();
-    const q = String(new FormData(e.currentTarget).get("q") || "").trim();
-    setSearchOpen(false);
-    router.push(q ? "/productos?q=" + encodeURIComponent(q) : "/productos");
-  }
-
+  const firstName = (me.name || "").split(" ")[0];
   const account =
-    role === "admin"
-      ? ["/admin", "Administración"]
-      : role === "customer"
-        ? ["/cuenta", "Mi cuenta"]
-        : ["/login", "Entrar"];
-  const all = [...links, account];
-  const current = (href) =>
-    pathname === href || (href !== "/" && pathname.startsWith(href + "/"))
-      ? "page"
-      : undefined;
+    me.role === "admin"
+      ? ["/admin", "Hola, Admin", "Panel"]
+      : me.role === "customer"
+        ? ["/cuenta", `Hola, ${firstName || "cliente"}`, "Mi cuenta"]
+        : ["/login", "Hola, identifícate", "Mi cuenta"];
+  const isCurrent = (href) =>
+    pathname === href || pathname.startsWith(href + "/") ? "page" : undefined;
 
   return (
     <header className="site-header">
-      <nav className="shell nav" aria-label="Principal">
+      <div className="shell header-main">
         <Link className="wordmark" href="/" aria-label="Outcast, inicio">
-          <Image src="/Logo.png" alt="" width={40} height={40} priority />
+          <Image src="/Logo.png" alt="" width={38} height={38} priority />
           <span>Outcast</span>
         </Link>
-        <div className="desktop-links">
-          {all.map(([href, label]) => (
-            <Link key={href} href={href} aria-current={current(href)}>
-              {label}
-            </Link>
-          ))}
-        </div>
-        <div className="nav-actions">
-          <button
-            className="icon-button"
-            aria-label="Buscar en la tienda"
-            aria-expanded={searchOpen}
-            aria-controls="buscador"
-            onClick={() => {
-              setSearchOpen(!searchOpen);
-              setOpen(false);
-            }}
-          >
-            <SearchIcon />
-          </button>
+        <Suspense fallback={<div className="header-search" />}>
+          <SearchForm />
+        </Suspense>
+        <div className="header-actions">
+          <Link className="account-link" href={account[0]}>
+            <small>{account[1]}</small>
+            <strong>{account[2]}</strong>
+          </Link>
           <Link
             className="bag-link"
             href="/carrito"
-            aria-current={current("/carrito")}
             aria-label={`Bolsa, ${totalItems} ${totalItems === 1 ? "artículo" : "artículos"}`}
           >
-            Bolsa
+            <BagIcon />
             <span className="bag-count" aria-hidden="true">
               {ready ? totalItems : "·"}
             </span>
+            <strong className="bag-label" aria-hidden="true">
+              Bolsa
+            </strong>
           </Link>
-          <button
-            className="menu-toggle"
-            aria-expanded={menuOpen}
-            aria-controls="menu-movil"
-            onClick={() => {
-              setOpen(!menuOpen);
-              setOpenedAt(pathname);
-              setSearchOpen(false);
-            }}
-          >
-            {menuOpen ? "Cerrar" : "Menú"}
-          </button>
         </div>
-      </nav>
-      {searchOpen && (
-        <form
-          id="buscador"
-          role="search"
-          className="header-search shell"
-          onSubmit={submitSearch}
-        >
-          <label className="sr-only" htmlFor="q-global">
-            Buscar en la tienda
-          </label>
-          <input
-            id="q-global"
-            name="q"
-            type="search"
-            maxLength="100"
-            placeholder="Busca playeras, figuras, joyería…"
-            autoFocus
-            autoComplete="off"
-          />
-          <button className="button" type="submit">
-            Buscar
-          </button>
-        </form>
-      )}
-      {menuOpen && (
-        <div id="menu-movil" className="mobile-links shell">
-          {all.map(([href, label]) => (
+      </div>
+      <nav className="departments" aria-label="Departamentos">
+        <div className="shell departments-row">
+          <Link
+            href="/productos"
+            aria-current={pathname === "/productos" ? "page" : undefined}
+          >
+            Todo
+          </Link>
+          {Object.entries(groups).map(([k, g]) => (
             <Link
-              key={href}
-              href={href}
-              aria-current={current(href)}
-              onClick={() => setOpen(false)}
+              key={k}
+              href={sectionPath[k]}
+              aria-current={isCurrent(sectionPath[k])}
             >
-              {label}
+              {g.label}
             </Link>
           ))}
+          <Link className="departments-help" href="/nosotros">
+            Cómo comprar
+          </Link>
         </div>
-      )}
+      </nav>
     </header>
   );
 }

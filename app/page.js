@@ -1,66 +1,87 @@
 import Link from "next/link";
-import Catalog from "../components/Catalog";
+import { ProductRow } from "../components/Catalog";
+import { groups, sectionInfo, sectionPath } from "../lib/catalog";
 import { WHATSAPP_URL } from "../lib/store";
+
+const tiles = [
+  "ropa",
+  "mujer",
+  "ninos",
+  "coleccionables",
+  "joyeria",
+  "accesorios",
+];
 
 export default function Home() {
   return (
-    <>
-      <section className="hero shell">
-        <p className="eyebrow">Gothic · Anime · Streetwear</p>
-        <h1>
-          Viste a tu <em>manera.</em>
-        </h1>
-        <p className="hero-copy">
-          Ropa, figuras y accesorios con identidad propia, para quien no sigue
-          la corriente.
-        </p>
-        <div className="actions">
-          <Link className="button" href="/productos">
-            Explorar colección
-          </Link>
-          <a
-            className="button ghost"
-            href={WHATSAPP_URL}
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Escríbenos por WhatsApp ↗
-          </a>
+    <div className="home">
+      <section className="home-hero">
+        <div className="shell">
+          <p className="banner-brand">Outcast</p>
+          <h1>
+            De todo un poco, <em>a tu manera.</em>
+          </h1>
+          <p>
+            Ropa para mujer, hombre y niños, coleccionables de anime, joyería y
+            accesorios. Pide en línea y confirma por WhatsApp.
+          </p>
+          <div className="actions">
+            <Link className="button" href="/productos">
+              Ver todo el catálogo
+            </Link>
+            <a
+              className="button ghost"
+              href={WHATSAPP_URL}
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              Atención por WhatsApp ↗
+            </a>
+          </div>
         </div>
       </section>
-      <div className="divider shell" aria-hidden="true">
-        <span>✦</span>
-      </div>
-      <Catalog featured />
-      <section className="shell section steps" aria-labelledby="como-comprar">
-        <h2 id="como-comprar" className="sr-only">
-          Cómo comprar
+
+      <section className="shell tiles-section" aria-labelledby="departamentos">
+        <h2 id="departamentos" className="sr-only">
+          Departamentos
         </h2>
-        <ol>
-          <li>
-            <span className="step-number">I</span>
-            <h3>Elige</h3>
-            <p className="muted">
-              Encuentra lo que te gusta y agrégalo a la bolsa.
-            </p>
-          </li>
-          <li>
-            <span className="step-number">II</span>
-            <h3>Envía</h3>
-            <p className="muted">
-              Prepara tu pedido y mándanos el resumen por WhatsApp.
-            </p>
-          </li>
-          <li>
-            <span className="step-number">III</span>
-            <h3>Confirma</h3>
-            <p className="muted">
-              Confirmamos existencias, envío y pago contigo antes de preparar tu
-              pedido.
-            </p>
-          </li>
-        </ol>
+        <ul className="tiles">
+          {tiles.map((k) => (
+            <li key={k}>
+              <Link className={"tile theme-" + k} href={sectionPath[k]}>
+                <span className="tile-title">{groups[k].label}</span>
+                <span className="tile-copy">{sectionInfo[k].tagline}</span>
+                <span className="tile-cta">Explorar ›</span>
+              </Link>
+            </li>
+          ))}
+        </ul>
       </section>
-    </>
+
+      <ul className="shell trust-bar" aria-label="Cómo compras en Outcast">
+        <li>
+          <strong>Pagas hasta confirmar</strong>
+          <span>Revisamos existencias contigo antes de cobrar.</span>
+        </li>
+        <li>
+          <strong>Entrega en persona o envío</strong>
+          <span>
+            Cotizamos tu envío.{" "}
+            <Link href="/politicas/envios">Ver detalles</Link>
+          </span>
+        </li>
+        <li>
+          <strong>Atención directa</strong>
+          <span>Resolvemos dudas por WhatsApp.</span>
+        </li>
+      </ul>
+
+      <ProductRow title="Destacados en Outcast" />
+      <ProductRow section="coleccionables" title="Coleccionables y figuras" />
+      <ProductRow section="ninos" title="Para los niños" />
+      <ProductRow section="mujer" title="Mujer" />
+      <ProductRow section="joyeria" title="Joyería" />
+      <ProductRow section="ropa" title="Ropa oversize y hoodies" />
+    </div>
   );
 }

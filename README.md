@@ -102,3 +102,15 @@ Antes de lanzar: completar las políticas, definir formas de pago y zonas de env
 - **Categorías nuevas sin talla:** Figuras, Accesorios y Más artículos. En el panel, al elegir una de estas categorías el formulario pide solo «Piezas disponibles» en lugar de existencias por talla. Internamente se guardan como talla `Única`, que no se muestra al cliente ni en el mensaje de WhatsApp.
 - **Catálogo:** botones rápidos Todo · Ropa · Figuras · Accesorios · Más; el filtro de talla solo aparece para ropa. También se puede enlazar directo a un tipo con `/productos?tipo=figuras`.
 - Página propia en `/figuras`. Para agregar más categorías, edita `categories` y `groups` en `lib/catalog.js`.
+
+## Formato marketplace y secciones (dic-2026)
+
+La tienda pasó a un formato tipo marketplace (estilo Mercado Libre / Amazon), siempre con la marca **Outcast**:
+
+- **Encabezado:** logo Outcast, buscador siempre visible con selector de departamento, acceso a la cuenta y bolsa con contador. Debajo, barra de departamentos: Todo · Ropa · Mujer · Niños · Coleccionables · Joyería · Accesorios · Más.
+- **Inicio:** banner principal, mosaicos por departamento, franja de confianza (pagas hasta confirmar, entrega o envío, atención por WhatsApp) y filas de productos por sección. Las filas vacías se ocultan solas.
+- **Catálogo:** filtros laterales (departamento, categoría con conteo, colección, talla y disponibilidad), orden por precio y tarjetas con precio grande, «¡Últimas N!» cuando quedan 3 o menos y tallas disponibles.
+- **Temas por sección:** cada sección tiene su banner, color y tipografía de títulos: Ropa (negro y carmesí gótico), Mujer (rosa y serif elegante), Niños (azul y amarillo, letra redondeada Fredoka, esquinas suaves), Coleccionables (violeta), Joyería (negro y dorado). Los colores están en variables CSS `.theme-<sección>` de `app/globals.css`.
+- **Secciones y tallas:** Mujer usa tallas XS–XXL; Niños usa tallas 2–16. Joyería, Figuras y Artículos de colección se venden por pieza.
+- **Colección o franquicia:** campo opcional por artículo (Anime, Club Misterio, Marca original…) que aparece en la tarjeta, se puede buscar y funciona como filtro.
+- Páginas: `/ropa`, `/mujer`, `/ninos`, `/coleccionables`, `/joyeria` y `/figuras`. Accesorios y Más se abren con `/productos?tipo=accesorios` y `/productos?tipo=otros`.

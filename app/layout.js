@@ -4,6 +4,9 @@ import "@fontsource/cormorant-garamond/500-italic.css";
 import "@fontsource/inter/400.css";
 import "@fontsource/inter/500.css";
 import "@fontsource/inter/600.css";
+import "@fontsource/inter/700.css";
+import "@fontsource/fredoka/500.css";
+import "@fontsource/fredoka/600.css";
 import "./globals.css";
 import Link from "next/link";
 import { CartProvider } from "../context/CartContext";
@@ -11,14 +14,14 @@ import Navbar from "../components/Navbar";
 import { WHATSAPP_URL, WHATSAPP_LABEL } from "../lib/store";
 
 export const metadata = {
-  title: "Outcast | Streetwear",
+  title: "Outcast | Ropa, coleccionables, joyería y más",
   description:
     "Ropa streetwear gótica y anime para mujer, hombre y niños, coleccionables, joyería y accesorios. Explora la tienda y confirma tu pedido por WhatsApp.",
 };
 
 export const viewport = {
-  themeColor: "#0b0a0c",
-  colorScheme: "dark",
+  themeColor: "#141216",
+  colorScheme: "light",
 };
 
 export default function Layout({ children }) {
@@ -37,20 +40,19 @@ export default function Layout({ children }) {
             <div className="shell footer-grid">
               <div>
                 <p className="footer-brand">Outcast</p>
-                <p className="muted">Gothic · Anime · Streetwear</p>
+                <p className="muted">De todo un poco, a tu manera.</p>
               </div>
-              <nav aria-label="Tienda">
-                <p className="footer-title">Tienda</p>
-                <Link href="/productos">Catálogo</Link>
+              <nav aria-label="Departamentos">
+                <p className="footer-title">Departamentos</p>
+                <Link href="/ropa">Ropa</Link>
                 <Link href="/mujer">Mujer</Link>
                 <Link href="/ninos">Niños</Link>
                 <Link href="/coleccionables">Coleccionables</Link>
                 <Link href="/joyeria">Joyería</Link>
-                <Link href="/carrito">Bolsa</Link>
-                <Link href="/cuenta">Mi cuenta</Link>
               </nav>
               <nav aria-label="Ayuda">
                 <p className="footer-title">Ayuda</p>
+                <Link href="/cuenta">Mi cuenta y pedidos</Link>
                 <Link href="/nosotros">Cómo comprar</Link>
                 <Link href="/politicas/envios">Envíos y entregas</Link>
                 <Link href="/politicas/cambios">Cambios y devoluciones</Link>
